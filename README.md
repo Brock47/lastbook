@@ -251,6 +251,8 @@ It bundles the local AI runner when `derived/llm/bin-linux/lastbook-llm` exists.
 the package in a fresh container of the same release.
 Linux integration-test helpers live under `app/tests/linux_*`; set `LASTBOOK_TEST_HOST` to a Windows SSH host with WSL2
 before running them. Their disposable test distro is named `LastbookTest`, with files under `C:\LastbookTest`.
+The app folder (`/opt/lastbook`) comes from one list in `packaging/linux/stage_linux.py`, and the video source from
+`packaging/linux/gst/build_lastbooksrc.sh`; `app/tests/test_stage_linux.py` fails when the app imports a module that list lacks.
 
 ## Packs, state maps and the local AI
 
