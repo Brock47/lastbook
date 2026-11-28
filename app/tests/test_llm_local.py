@@ -4,6 +4,7 @@ No model is started and no large file is read: the size, the digest, the measuri
 import hashlib
 import json
 import queue
+import sys
 import tempfile
 import threading
 import time
@@ -13,6 +14,17 @@ from pathlib import Path
 from unittest import mock
 
 import llm_local
+
+
+def real_chat():
+    """The HTTP tests replace assistant.chat with a stand-in. This is the real chat when that module is loaded."""
+    bridge = sys.modules.get('app.tests.test_bridge')
+    saved = getattr(bridge, 'REAL_CHAT', None) if bridge else None
+    if saved is not None:
+        return saved
+    import assistant
+    return assistant.chat
+
 
 TINY = b'0123456789'
 FIT = {'ev': 'fit', 'status': 'fits', 'ram_total': 0, 'device_bytes': 1, 'host_bytes': 1, 'memory': []}
@@ -375,6 +387,7 @@ class _WaitHarness(Base):
     def running(self, scripts, sleep):
         scripts = list(scripts)
         real_start = llm_local.threading.Thread.start
+        real_sleep = llm_local.time.sleep
 
         def start(thread):
             if thread.name == 'local-ai-read':
@@ -389,10 +402,17 @@ class _WaitHarness(Base):
                 raise AssertionError('the model was started again: ' + ' '.join(cmd))
             return scripts.pop(0)
 
+        def sleep_from_here(seconds):
+            # llm_local.time is the time module, so this patch is process-wide. A preview thread
+            # sleeping in the server must keep the real sleep. Only the local AI's own wait is ordered here.
+            if sys._getframe(1).f_globals.get('__name__') != 'llm_local':
+                return real_sleep(seconds)
+            return sleep(seconds)
+
         with mock.patch.object(llm_local.paths, 'DATA', self.dir), \
                 mock.patch.object(llm_local.subprocess, 'Popen', popen), \
                 mock.patch.object(llm_local.threading.Thread, 'start', start), \
-                mock.patch.object(llm_local.time, 'sleep', sleep):
+                mock.patch.object(llm_local.time, 'sleep', sleep_from_here):
             yield
 
 
@@ -429,8 +449,8 @@ class RetryOrder(_WaitHarness):
                         mock.patch.object(assistant, 'CHOSEN', False), \
                         mock.patch.object(assistant, 'encyclopedia_hits', lambda *_a, **_k: []), \
                         mock.patch.object(self.local, 'generate', generate):
-                    assistant.chat([{'role': 'user', 'content': 'How do I store water?'}], None,
-                                   events.append, lambda: False)
+                    real_chat()([{'role': 'user', 'content': 'How do I store water?'}], None,
+                                events.append, lambda: False)
                 box['events'] = events
             except Exception as exc:
                 box['error'] = exc
@@ -716,7 +736,7 @@ class SharedStartup(_WaitHarness):
             def run():
                 try:
                     events = []
-                    assistant.chat([{'role': 'user', 'content': text}], None, events.append, lambda: False)
+                    real_chat()([{'role': 'user', 'content': text}], None, events.append, lambda: False)
                     lane.events = events
                 except Exception as exc:
                     lane.error = exc
