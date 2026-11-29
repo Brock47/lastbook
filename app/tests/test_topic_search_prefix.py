@@ -94,20 +94,26 @@ KEEP = [
 
 #   The start-of-word rule in web/words.js (#333): a short word that only starts a longer, unrelated guide word
 #   counts half, so a whole word elsewhere wins; a compound the guide uses for the same thing (JOINED) still counts 1.
-#   (search, the first result that must hold, why). Measured on main e0cad33, where the first three went to the
+#   (search, the first result that must hold, why). Measured on main e0cad33, where the first two went to the
 #   unrelated guide shown in the reason. Only results that are right on their own are pinned here; where the rule
 #   moves a search to a result a later routing fix may still improve (civil war, ice pack), it is left to the
 #   benchmark, so that fix stays free.
 RULE = [
-    ('ear bleeding', ['hurt', 'bleeding'], 'ear / earthquake: was disaster/earthquake-now'),
     ('ear pain', ['health', 'start'], 'ear / earthquake: was disaster/earthquake-now'),
     ('the loo is blocked', ['sanitation', 'noflush'], 'loo / looks: was hurt/bone'),
     ('volcanic ash', ['disaster', 'volcano'], 'ash / ashfall is JOINED, so it still counts 1'),
     ('fires after an earthquake', ['disaster', 'earthquake-after'], 'after / aftershocks is JOINED'),
 ]
+#   (search, the guide and choice-id prefix its first result must not be, why): searches where the rule must keep
+#   the unrelated guide away, but more than one guide can be right. "ear bleeding" can follow a head injury, so a
+#   later change may lead with head-injury guidance rather than hurt/bleeding; the benchmark tracks which one leads.
+AWAY = [
+    ('ear bleeding', ('disaster', 'earthquake'), 'ear / earthquake: was disaster/earthquake-now'),
+]
 
 CASES = {'stop': QSTOP, 'topics': TOPICS,
-         'questions': [q for q, _, _, _ in FALSE_MATCHES] + [q for q, _, _ in KEEP] + [q for q, _, _ in RULE]}
+         'questions': [q for q, _, _, _ in FALSE_MATCHES] + [q for q, _, _ in KEEP] + [q for q, _, _ in RULE]
+                      + [q for q, _, _ in AWAY]}
 
 
 def run():
@@ -178,6 +184,13 @@ class TopicSearchPrefix(unittest.TestCase):
         for q, want, why in RULE:
             with self.subTest(q=q, why=why):
                 self.assertEqual(self.got[q], want)
+
+    def test_start_of_word_rule_keeps_the_unrelated_guide_away(self):
+        for q, (guide, choice), why in AWAY:
+            with self.subTest(q=q, why=why):
+                got = self.got[q]
+                self.assertIsNotNone(got, 'no guide at all')
+                self.assertFalse(got[0] == guide and (got[1] or '').startswith(choice), f'{q!r} opens {got}')
 
 
 class JoinedPairs(unittest.TestCase):
