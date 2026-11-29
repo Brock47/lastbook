@@ -29,9 +29,7 @@
   "navigation",
   "signal",
   "whistle",
-  "rescue",
-  "frequency",
-  "frequencies"
+  "rescue"
  ],
  "choices": [
   {
@@ -150,6 +148,27 @@
      "label": "Radio services compared: FRS, GMRS, CB, ham",
      "note": "TACDA compares the civilian radio services, their channels and power. Written before the FCC's 2017 rules, so some FRS and GMRS numbers have since changed."
     }
+   ],
+   "phrases": [
+    "radio frequencies",
+    "what frequencies can i use",
+    "ham radio frequencies",
+    "which frequencies can i use"
+   ],
+   "context": [
+    "radio",
+    "ham",
+    "band",
+    "bands",
+    "channel",
+    "channels",
+    "gmrs",
+    "frs"
+   ],
+   "unless": [
+    "frequency of earthquakes",
+    "earthquake frequency",
+    "earthquake frequencies"
    ]
   },
   {

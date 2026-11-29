@@ -565,6 +565,14 @@ DRANK_NOT_POISON = ['kill myself', 'i want to kill myself', 'she wants to kill h
                     'activated charcoal', 'activated charcoal water filter']
 TOPS = sorted({*TOPS, *DRANK_AND_VOMIT, *DRANK_UNDISTURBED, *DRANK_NOT_POISON})
 
+# PR #549 regression guards (maintainer ask, 2026-11-29): the radio-frequencies choice must not
+# poach non-radio queries. 'frequency of earthquakes' opens the earthquake choice as on main.
+FREQ_REGRESSION = {
+    'radio frequencies': ['comms', 'frequencies'],
+    'frequency of earthquakes': ['disaster', 'earthquake-now'],
+}
+TOPS = sorted({*TOPS, *FREQ_REGRESSION})
+
 CASES = {
     'stop': QSTOP, 'fold': list(FOLD), 'match': [m[:2] for m in MATCH], 'rank': ENGLISH, 'topics': TOPICS,
     'rankOwn': RANK_OWN, 'rankForms': [[q, FORM_TOPICS] for q in RANK_FORMS],
@@ -646,6 +654,13 @@ class TopicSearch(unittest.TestCase):
     def test_match(self):
         for r in self.modes:
             self.assertEqual([ok(e) for e in r['match']], [m[2] for m in MATCH])
+
+    def test_frequency_queries_route_correctly(self):
+        for r in self.modes:
+            top = dict(zip(TOPS, (ok(e) for e in r['tops'])))
+            for q, first in FREQ_REGRESSION.items():
+                with self.subTest(q=q, segmenter=r['segmenter']):
+                    self.assertEqual(top[q][:1], [first])
 
     def test_emergency_words_open_first_aid(self):
         for r in self.modes:
