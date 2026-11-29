@@ -92,7 +92,22 @@ KEEP = [
     ('gen', ['power', 'generator'], 'a word half typed: gen / generator'),
 ]
 
-CASES = {'stop': QSTOP, 'topics': TOPICS, 'questions': [q for q, _, _, _ in FALSE_MATCHES] + [q for q, _, _ in KEEP]}
+#   The start-of-word rule in web/words.js (#333): a short word that only starts a longer, unrelated guide word
+#   counts half, so a whole word elsewhere wins; a compound the guide uses for the same thing (JOINED) still counts 1.
+#   (search, the first result that must hold, why). Measured on main e0cad33, where the first three went to the
+#   unrelated guide shown in the reason. Only results that are right on their own are pinned here; where the rule
+#   moves a search to a result a later routing fix may still improve (civil war, ice pack), it is left to the
+#   benchmark, so that fix stays free.
+RULE = [
+    ('ear bleeding', ['hurt', 'bleeding'], 'ear / earthquake: was disaster/earthquake-now'),
+    ('ear pain', ['health', 'start'], 'ear / earthquake: was disaster/earthquake-now'),
+    ('the loo is blocked', ['sanitation', 'noflush'], 'loo / looks: was hurt/bone'),
+    ('volcanic ash', ['disaster', 'volcano'], 'ash / ashfall is JOINED, so it still counts 1'),
+    ('fires after an earthquake', ['disaster', 'earthquake-after'], 'after / aftershocks is JOINED'),
+]
+
+CASES = {'stop': QSTOP, 'topics': TOPICS,
+         'questions': [q for q, _, _, _ in FALSE_MATCHES] + [q for q, _, _ in KEEP] + [q for q, _, _ in RULE]}
 
 
 def run():
@@ -158,6 +173,28 @@ class TopicSearchPrefix(unittest.TestCase):
         for q, want, why in KEEP:
             with self.subTest(q=q, why=why):
                 self.assertEqual(self.got[q], want)
+
+    def test_start_of_word_rule(self):
+        for q, want, why in RULE:
+            with self.subTest(q=q, why=why):
+                self.assertEqual(self.got[q], want)
+
+
+class JoinedPairs(unittest.TestCase):
+    # Only the shape of web/words.js JOINED, never whether it is complete for today's guides: a guide word added
+    # later and not reviewed counts half, and a guide PR never has to touch this list.
+    def test_each_pair_is_a_short_word_and_a_longer_one_it_starts(self):
+        block = re.search(r'const JOINED = new Set\(\[(.*?)\]\);', WORDS.read_text(encoding='utf-8'), re.S)
+        self.assertIsNotNone(block, 'web/words.js has no JOINED set')
+        pairs = re.findall(r"'([^']*)'", block.group(1))
+        self.assertTrue(pairs)
+        self.assertEqual(len(pairs), len(set(pairs)), 'a pair is listed twice')
+        for p in pairs:
+            with self.subTest(p=p):
+                short, sep, long = p.partition('|')
+                self.assertEqual(sep, '|')
+                self.assertTrue(len(short) >= 3 and long.startswith(short) and len(long) > len(short))
+                self.assertEqual(p, p.lower())
 
 
 def report():
