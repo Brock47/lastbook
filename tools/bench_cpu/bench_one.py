@@ -14,7 +14,10 @@ import threading
 import time
 from pathlib import Path
 
-import psutil
+try:
+    import psutil
+except ImportError:
+    sys.exit('psutil is needed for the benchmark: pip install psutil')
 
 import checkout
 
@@ -26,10 +29,15 @@ p.add_argument('--model', required=True)
 p.add_argument('--cap', choices=['full', 'half'], required=True)
 p.add_argument('--limits', choices=['default', 'open'], required=True)
 p.add_argument('--out', required=True)
+p.add_argument('--expect-commit', help='the checkout commit run_all.py recorded; abort if the checkout is at another')
 p.add_argument('--min-free-gb', type=float, default=float(os.environ.get('BENCH_MIN_FREE_GB') or 0.3))
 a = p.parse_args()
 a.checkout = str(Path(a.checkout).resolve())
 a.data = str(Path(a.data).resolve())
+out = Path(a.out).resolve()
+at_commit = checkout.commit(a.checkout)
+if a.expect_commit and at_commit != a.expect_commit:
+    sys.exit(f'{a.checkout} is at {at_commit!r}, not {a.expect_commit!r}; re-run run_all.py after the checkout settles.')
 if 'LASTBOOK_TEST_THREADS' not in (Path(a.checkout) / 'llm_local.py').read_text(encoding='utf-8'):
     sys.exit('Apply the test_models patch to the checkout first: without it the thread count and state file are not set.')
 
@@ -41,7 +49,6 @@ if a.cap == 'half':
 else:
     os.environ['LASTBOOK_TEST_THREADS'] = '8'
 
-out = Path(a.out).resolve()
 out.parent.mkdir(parents=True, exist_ok=True)
 os.environ['LASTBOOK_DATA'] = a.data
 os.environ['LASTBOOK_TEST_MODEL'] = str(Path(a.data) / 'models' / a.model)
@@ -99,7 +106,7 @@ def timed_ensure(*args, **kwargs):
 
 llm_local.LOCAL.generate, llm_local.LOCAL.ensure_running = timed_generate, timed_ensure
 
-record = {'checkout_commit': checkout.commit(a.checkout), 'time_limits_in_code': hasattr(llm_local, 'ROUND_WAIT'),
+record = {'checkout_commit': at_commit, 'time_limits_in_code': hasattr(llm_local, 'ROUND_WAIT'),
           'model': a.model, 'cap': a.cap, 'limits': a.limits, 'threads': os.environ['LASTBOOK_TEST_THREADS'],
           'affinity': psutil.Process().cpu_affinity(), 'started': time.strftime('%Y-%m-%d %H:%M:%S'), 'turns': [],
           'memory_abort': False}

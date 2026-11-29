@@ -19,30 +19,42 @@ TIMEOUT = {'default': 60 * 60, 'open': 3 * 60 * 60}     # a run that hangs past 
 
 
 def kill_tree(child):
-    """Stops one benchmark process and what it started (its runner), and nothing else."""
+    """Stops one benchmark process and what it started (its runner), and nothing else. Returns the processes it could
+    not stop, as 'pid: reason' strings, so the caller can report them."""
     import psutil
+    failed = []
     try:
         parent = psutil.Process(child.pid)
         tree = parent.children(recursive=True) + [parent]      # listed before anything is killed
     except psutil.NoSuchProcess:
-        tree = []
+        return failed
+    except psutil.Error as e:
+        return [f'{child.pid}: list children: {e}']
     for p in tree:
         try:
             p.kill()
         except psutil.NoSuchProcess:
             pass
-    child.wait()
+        except psutil.Error as e:
+            failed.append(f'{p.pid}: {e}')
+    try:
+        child.wait(timeout=10)
+    except subprocess.TimeoutExpired:
+        failed.append(f'{child.pid}: still running after kill')
+    except OSError as e:
+        failed.append(f'{child.pid}: wait: {e}')
+    return failed
 
 
 def run_one(command, out_log, timeout):
-    """The exit code of one run, or 'timeout'."""
+    """The exit code of one run, or 'timeout' (with a note of what was left running)."""
     with open(out_log, 'w', encoding='utf-8') as f:
         child = subprocess.Popen(command, stdout=f, stderr=subprocess.STDOUT, env=dict(os.environ, PYTHONUTF8='1'))
         try:
             return child.wait(timeout=timeout)
         except subprocess.TimeoutExpired:
-            kill_tree(child)
-            return 'timeout'
+            failed = kill_tree(child)
+            return 'timeout' if not failed else 'timeout; left: ' + ', '.join(failed)
         except BaseException:      # Ctrl+C: do not leave a model loaded
             kill_tree(child)
             raise
@@ -78,7 +90,10 @@ def main():
                 out = results / f'{short}-{cap}-{lim}.json'
                 name = f'{commit}/{out.name}'
                 try:
-                    if json.loads(out.read_text(encoding='utf-8')).get('finished'):
+                    prev = json.loads(out.read_text(encoding='utf-8'))
+                    if prev.get('checkout_commit') != commit:
+                        say(f're-run {name}: result was for {prev.get("checkout_commit")!r}, not {commit}')
+                    elif prev.get('finished'):
                         say(f'skip {name}: already finished')
                         continue
                 except (OSError, ValueError):
@@ -87,7 +102,7 @@ def main():
                 say(f'start {name}')
                 t = time.monotonic()
                 code = run_one([sys.executable, '-B', str(HERE / 'bench_one.py'), '--checkout', str(folder), '--data', data,
-                                '--model', model, '--cap', cap, '--limits', lim, '--out', str(out)],
+                                '--model', model, '--cap', cap, '--limits', lim, '--expect-commit', commit, '--out', str(out)],
                                out.with_suffix('.log'), TIMEOUT[lim])
                 say(f'end {name}: exit {code} after {time.monotonic() - t:.0f} s')
                 time.sleep(20)      # memory given back before the next model loads
