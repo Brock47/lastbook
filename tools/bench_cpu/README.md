@@ -10,7 +10,9 @@ not use it.
 | --- | --- |
 | `bench_one.py` | one process: one model, one core cap, one set of limits; writes every event and timing to JSON |
 | `run_all.py` | the four runs (two core caps, two sets of limits) for each model, one after another |
-| `summarize.py` | `results/*.json` to one Markdown table |
+| `summarize.py` | `results/<commit>/*.json` to one Markdown table |
+| `checkout.py` | reads the measured checkout's commit |
+| `test_run_all.py` | a timed-out run stops only its own processes (stand-ins; `python -B -m unittest discover -s tools/bench_cpu`) |
 | `test_models-1.1.20.patch`, `test_models-547.patch` | test-only change to `llm_local.py`; never to be merged |
 | `results-2026-11-29.md` | the full table from the #547 run below |
 
@@ -29,8 +31,10 @@ not use it.
        python -B run_all.py --checkout /path/to/checkout --data /path/to/LastbookData
        python -B summarize.py > results.md
 
-   Results go to `results/` beside the scripts, and finished runs are skipped. Move that folder away before measuring
-   another version.
+   Results go to `results/<commit of the checkout>/` beside the scripts, so two versions do not share results, and
+   finished runs are skipped. The checkout must be a git checkout. Local changes do not change the commit: move the
+   folder away to measure an edited checkout again. A run that takes too long is stopped with the processes it started,
+   and nothing else.
 
 Core caps (written for an 8-core, 16-thread CPU): `full` is every core with 8 threads, `half` is the first 8 logical
 CPUs (4 cores) with 4 threads.

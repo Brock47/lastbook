@@ -16,6 +16,8 @@ from pathlib import Path
 
 import psutil
 
+import checkout
+
 sys.stdout.reconfigure(encoding='utf-8')     # answers have non-ASCII text; a redirect on Windows would use cp1252
 p = argparse.ArgumentParser()
 p.add_argument('--checkout', required=True)
@@ -97,7 +99,7 @@ def timed_ensure(*args, **kwargs):
 
 llm_local.LOCAL.generate, llm_local.LOCAL.ensure_running = timed_generate, timed_ensure
 
-record = {'time_limits_in_code': hasattr(llm_local, 'ROUND_WAIT'),
+record = {'checkout_commit': checkout.commit(a.checkout), 'time_limits_in_code': hasattr(llm_local, 'ROUND_WAIT'),
           'model': a.model, 'cap': a.cap, 'limits': a.limits, 'threads': os.environ['LASTBOOK_TEST_THREADS'],
           'affinity': psutil.Process().cpu_affinity(), 'started': time.strftime('%Y-%m-%d %H:%M:%S'), 'turns': [],
           'memory_abort': False}

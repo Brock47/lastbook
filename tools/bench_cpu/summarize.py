@@ -1,20 +1,20 @@
-"""Turns results/*.json into one Markdown table: python -B summarize.py > SUMMARY.md"""
+"""Turns results/<commit>/*.json into one Markdown table: python -B summarize.py > SUMMARY.md"""
 import json
 import sys
 from pathlib import Path
 
 sys.stdout.reconfigure(encoding='utf-8')     # the table has non-ASCII marks; a redirect on Windows would use cp1252
 HERE = Path(__file__).resolve().parent
-rows = ['| model | cores | limits | turn | total s | ended | prompt tokens | read question s | wrote s | tokens out | Stop to end s | runner kept | runner peak GB | min free GB |',
-        '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |']
-for f in sorted(HERE.glob('results/*.json')):
+rows = ['| commit | model | cores | limits | turn | total s | ended | prompt tokens | read question s | wrote s | tokens out | Stop to end s | runner kept | runner peak GB | min free GB |',
+        '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |']
+for f in sorted(HERE.glob('results/*/*.json')):
     if f.name.endswith('.state.json'):
         continue
     r = json.loads(f.read_text(encoding='utf-8'))
     model = r['model'].split('-it')[0].replace('gemma-4-', '')
     cores = '8 (8 thr)' if r['cap'] == 'full' else '4 (4 thr)'
     if r.get('error') or not r.get('turns'):
-        rows.append(f"| {model} | {cores} | {r['limits']} | — | — | {r.get('error', 'no turns')} | | | | | | | | |")
+        rows.append(f"| {f.parent.name} | {model} | {cores} | {r['limits']} | — | — | {r.get('error', 'no turns')} | | | | | | | | |")
         continue
     for t in r['turns']:
         n_prompt, prompt_ms, gen_ms, n_gen = (sum(x.get(k) or 0 for x in t['rounds'])
@@ -28,9 +28,9 @@ for f in sorted(HERE.glob('results/*.json')):
         if t.get('exception'):
             ended += f" EXC {t['exception'][:60]}"
         kept = '—' if t['runner_pid_before'] is None else ('yes' if t['runner_pid_after'] == t['runner_pid_before'] else 'no')
-        rows.append(f"| {model} | {cores} | {r['limits']} | {t['label']} | {t['total_s']} | {ended} | {n_prompt or ''} | "
+        rows.append(f"| {f.parent.name} | {model} | {cores} | {r['limits']} | {t['label']} | {t['total_s']} | {ended} | {n_prompt or ''} | "
                     f"{prompt_ms / 1000:.0f} | {gen_ms / 1000:.0f} | {n_gen or ''} | {t['stop_to_end_s'] or ''} | {kept} | "
                     f"{t['runner_peak_rss_gb']} | {t['min_available_gb']} |")
     if r.get('memory_abort'):
-        rows.append(f"| {model} | {cores} | {r['limits']} | MEMORY ABORT: runner killed, free memory under the floor | | | | | | | | | | |")
+        rows.append(f"| {f.parent.name} | {model} | {cores} | {r['limits']} | MEMORY ABORT: runner killed, free memory under the floor | | | | | | | | | | |")
 print('\n'.join(rows))
