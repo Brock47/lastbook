@@ -1651,7 +1651,31 @@
       "bus shelters shown as shelters",
       "Setup does not offer a province; the map is loaded with --map",
       "not tried in the installed app"
-    ]
+    ],
+    "revision": {
+      "repository": "sodamos/lastbook",
+      "branch": "nederland",
+      "commit": "7d241c04a8df08c582e6c801fe4fa9f69ae7426d",
+      "date": "2026-11-28",
+      "added": "2026-11-29, as asked in #31",
+      "receipts_table": "https://github.com/sodamos/lastbook/blob/7d241c04a8df08c582e6c801fe4fa9f69ae7426d/docs/MAP-NL.md#receipts-what-each-build-was-made-from",
+      "exclaves": "https://github.com/sodamos/lastbook/blob/7d241c04a8df08c582e6c801fe4fa9f69ae7426d/docs/MAP-NL.md#exclaves-baarle-hertog-in-baarle-nassau",
+      "boundary_fixture": "https://github.com/sodamos/lastbook/blob/7d241c04a8df08c582e6c801fe4fa9f69ae7426d/app/tests/fixtures/nl_nb_boundary.json",
+      "boundary_test": "https://github.com/sodamos/lastbook/blob/7d241c04a8df08c582e6c801fe4fa9f69ae7426d/app/tests/test_boundary_fixture.py",
+      "address_fixture": "https://github.com/sodamos/lastbook/blob/7d241c04a8df08c582e6c801fe4fa9f69ae7426d/app/tests/fixtures/nl_fl_queries.json",
+      "address_test": "https://github.com/sodamos/lastbook/blob/7d241c04a8df08c582e6c801fe4fa9f69ae7426d/app/tests/test_address_nl_fixture.py",
+      "us_comparison": "https://github.com/sodamos/lastbook/blob/7d241c04a8df08c582e6c801fe4fa9f69ae7426d/app/tests/test_us_map_unchanged.py",
+      "builder": "https://github.com/sodamos/lastbook/blob/7d241c04a8df08c582e6c801fe4fa9f69ae7426d/tools/build_region_nl.py",
+      "official_outlines": "build input, not in the repository; receipts --province NB fetches them, after which the boundary test runs that case too",
+      "receipts_recorded_2026_11_28": {
+        "bag_cells": 2913,
+        "bag_cells_served_time": "none: fetched 2026-11-25 and 26, before served times were kept",
+        "aeds_fetched_again": 4258,
+        "boundaries_served_at": "2026-11-28T16:52:14Z",
+        "geofabrik_poly_fetched": "2026-11-28, a later copy than the outlines the 2026-11-24 extracts were cut by"
+      },
+      "verification": "the province figures are the contributor's own; a reviewer ran the boundary and US fixtures, not a rebuild"
+    }
   },
   "related": {
     "issue_31": "The shared design discussion for regions outside the US.",

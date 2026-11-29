@@ -345,6 +345,34 @@ Known defects of the trial: it has no terrain, crops, building heights or flood 
 bus shelters are shown as shelters; Setup does not offer a province, so the map is loaded with `--map`; it was not tried
 in the installed app.
 
+### Trial revision and receipts
+
+Added on 29 November 2026, as asked in #31, so a review of this worked example can keep the boundary fixture, the
+provenance and the US comparison together. Everything below is at one revision of the trial branch:
+
+| What | Where, at revision [`7d241c0`](https://github.com/sodamos/lastbook/tree/7d241c04a8df08c582e6c801fe4fa9f69ae7426d) |
+|---|---|
+| Trial revision | `sodamos/lastbook`, branch `nederland`, commit `7d241c04a8df08c582e6c801fe4fa9f69ae7426d` (28 November 2026) |
+| Receipts table: what is kept, recorded and hashed per source | [docs/MAP-NL.md, "Receipts: what each build was made from"](https://github.com/sodamos/lastbook/blob/7d241c04a8df08c582e6c801fe4fa9f69ae7426d/docs/MAP-NL.md#receipts-what-each-build-was-made-from) |
+| Exclaves per layer at Baarle | [docs/MAP-NL.md, "Exclaves: Baarle-Hertog in Baarle-Nassau"](https://github.com/sodamos/lastbook/blob/7d241c04a8df08c582e6c801fe4fa9f69ae7426d/docs/MAP-NL.md#exclaves-baarle-hertog-in-baarle-nassau) |
+| Boundary fixture: one place on either side of the border at Baarle | [app/tests/fixtures/nl_nb_boundary.json](https://github.com/sodamos/lastbook/blob/7d241c04a8df08c582e6c801fe4fa9f69ae7426d/app/tests/fixtures/nl_nb_boundary.json), test [app/tests/test_boundary_fixture.py](https://github.com/sodamos/lastbook/blob/7d241c04a8df08c582e6c801fe4fa9f69ae7426d/app/tests/test_boundary_fixture.py) |
+| Address fixture: Flevoland, street first and postcode first | [app/tests/fixtures/nl_fl_queries.json](https://github.com/sodamos/lastbook/blob/7d241c04a8df08c582e6c801fe4fa9f69ae7426d/app/tests/fixtures/nl_fl_queries.json), test [app/tests/test_address_nl_fixture.py](https://github.com/sodamos/lastbook/blob/7d241c04a8df08c582e6c801fe4fa9f69ae7426d/app/tests/test_address_nl_fixture.py) |
+| US comparison: a US state map still opens and searches as before | [app/tests/test_us_map_unchanged.py](https://github.com/sodamos/lastbook/blob/7d241c04a8df08c582e6c801fe4fa9f69ae7426d/app/tests/test_us_map_unchanged.py) |
+| Builder and its checks | [tools/build_region_nl.py](https://github.com/sodamos/lastbook/blob/7d241c04a8df08c582e6c801fe4fa9f69ae7426d/tools/build_region_nl.py) |
+
+- The boundary test reads a small synthetic outline, and the official outlines where they have been fetched. They are
+  build input, not in the repository, so that case skips in a plain checkout. `python3 tools/build_region_nl.py receipts
+  --province NB` fetches them (about 5 MB from PDOK, no map build needed) into `derived/regions/NL-shared/`, after which
+  it runs.
+- The receipts themselves (`build.json` and `bag-cells.json` per province, and the kept answers) are build output on the
+  contributor's machine. On 28 November 2026 they recorded: 2,913 BAG cells, each with its request, rows, size and
+  SHA-256, adding up per province to the address index; the cells were fetched on 25 and 26 November, before served
+  times were kept, so they have none. The AED answers were fetched again on 28 November (4,258 AEDs). The official
+  boundaries were served at 2026-11-28T16:52:14Z. Geofabrik's `.poly` files were fetched on 28 November, so they are
+  strictly a later copy than the outlines the 24 November extracts were cut by.
+- The figures for the twelve provinces in this document are the contributor's own verification; a reviewer has run the
+  boundary and US fixtures, not rebuilt the provinces.
+
 ## Still undecided
 
 Each of these needs the maintainers' decision before any code changes.
