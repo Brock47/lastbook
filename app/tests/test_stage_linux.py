@@ -48,7 +48,7 @@ def imported_names(path):
 
 
 def app_imports():
-    """The first-party files the app can import on Linux, as paths relative to the checkout."""
+    """The first-party files the app can import on Linux, as slash-separated paths relative to the checkout, like PROGRAM_FILES."""
     start = [ROOT / stage_linux.LAUNCHER, ROOT / 'app' / 'main.py']
     seen, todo = set(), list(start)
     while todo:
@@ -59,9 +59,9 @@ def app_imports():
         for name in imported_names(path):
             parts = name.split('.')
             for found in (module_file('.'.join(parts[:i])) for i in range(1, len(parts) + 1)):   # a package's __init__ too
-                if found and str(found.relative_to(ROOT)) not in OTHER_SYSTEMS and found not in seen:
+                if found and found.relative_to(ROOT).as_posix() not in OTHER_SYSTEMS and found not in seen:
                     todo.append(found)
-    return {str(p.relative_to(ROOT)) for p in seen} - {stage_linux.LAUNCHER}
+    return {p.relative_to(ROOT).as_posix() for p in seen} - {stage_linux.LAUNCHER}
 
 
 class ProgramFiles(unittest.TestCase):
@@ -104,7 +104,7 @@ class Stage(unittest.TestCase):
         return path
 
     def files(self):
-        return sorted(str(p.relative_to(self.opt)) for p in self.opt.rglob('*') if p.is_file())
+        return sorted(p.relative_to(self.opt).as_posix() for p in self.opt.rglob('*') if p.is_file())
 
     def test_the_app_folder(self):
         stage_linux.stage(ROOT, self.ship, self.vendor, self.plugin, self.opt, '9.9.9')
@@ -128,7 +128,8 @@ class Stage(unittest.TestCase):
         stage_linux.stage(ROOT, self.ship, self.vendor, self.plugin, self.opt, '9.9.9', llm)
         self.assertEqual(sorted(p.name for p in (self.opt / 'llm').iterdir()),
                          ['LICENSE-llama.cpp.txt', 'lastbook-llm', 'libggml-vulkan.so.0', 'libllama.so'])
-        self.assertTrue((self.opt / 'llm' / 'lastbook-llm').stat().st_mode & 0o111)
+        if sys.platform != 'win32':   # Windows keeps no execute bit to copy
+            self.assertTrue((self.opt / 'llm' / 'lastbook-llm').stat().st_mode & 0o111)
 
     def test_refuses_a_missing_input_before_writing(self):
         (self.ship / 'setup' / 'manifest-v1.json').unlink()
