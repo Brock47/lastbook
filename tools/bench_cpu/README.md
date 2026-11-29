@@ -1,37 +1,43 @@
 # Local AI on the CPU only: time-limit benchmark
 
-Measures how long a Chat question takes without a GPU, against the time limits proposed in
-[#547](https://github.com/Immortal-Protocols/lastbook/pull/547). A development tool; the app does not use it.
+Measures how long a Chat question takes without a GPU, on Lastbook 1.1.20 or on the code of
+[#547](https://github.com/Immortal-Protocols/lastbook/pull/547), which adds time limits. A development tool; the app does
+not use it.
 
 ## Files
 
 | file | what it does |
 | --- | --- |
-| `bench_one.py` | one process: one model, one core cap, one set of limits; writes every event and phase timing to JSON |
+| `bench_one.py` | one process: one model, one core cap, one set of limits; writes every event and timing to JSON |
 | `run_all.py` | the four runs (two core caps, two sets of limits) for each model, one after another |
 | `summarize.py` | `results/*.json` to one Markdown table |
-| `test_models.patch` | test-only change to `llm_local.py`; never to be merged |
-| `results-2026-11-29.md` | the full table from the run below |
+| `test_models-1.1.20.patch`, `test_models-547.patch` | test-only change to `llm_local.py`; never to be merged |
+| `results-2026-11-29.md` | the full table from the #547 run below |
 
 ## Method
 
-1. Check out #547 in a second folder and apply the patch there:
-   `git -C /path/to/checkout apply /path/to/tools/bench_cpu/test_models.patch`. It applies to `ec68630` and `6ed920e`. It lets the benchmark set the runner's threads and keep `state.json` out of the
-   data folder. It also lets another Gemma 4 file be loaded, without the SHA-256 check and without the empty thought
-   channel. With the shipped 26B file, only the threads and the `state.json` location change.
-2. Build the runner in that checkout (`packaging/llm`), then remove `ggml-vulkan.dll` so llama.cpp places everything in
-   computer memory.
+1. Check out the version to measure in a second folder and apply its patch there:
+   `git -C /path/to/checkout apply /path/to/tools/bench_cpu/test_models-1.1.20.patch` (for `v1.1.20`) or
+   `test_models-547.patch` (for `ec68630` or `6ed920e`). The patch lets the benchmark set the runner's threads and keep
+   `state.json` out of the data folder. It also lets another Gemma 4 file be loaded, without the SHA-256 check and
+   without the empty thought channel. With the shipped 26B file, only the threads and the `state.json` location change.
+2. Build the runner **from that checkout** (`packaging/llm`; it differs between the two), then remove `ggml-vulkan.dll`
+   so llama.cpp places everything in computer memory.
 3. Have a data folder with a library and the model under `models/`. Install `psutil`.
 4. Close other programs, then:
 
        python -B run_all.py --checkout /path/to/checkout --data /path/to/LastbookData
        python -B summarize.py > results.md
 
+   Results go to `results/` beside the scripts, and finished runs are skipped. Move that folder away before measuring
+   another version.
+
 Core caps (written for an 8-core, 16-thread CPU): `full` is every core with 8 threads, `half` is the first 8 logical
 CPUs (4 cores) with 4 threads.
 
-Limits: `default` leaves the app's own. `open` raises the chat, round, prompt, token, first-wait and next-wait limits so
-far that they cannot trigger, to see how long the answer needs.
+Limits: `default` leaves the app's own. `open` raises #547's chat, round, prompt, token, first-wait and next-wait limits
+so far that they cannot trigger, to see how long the answer needs. 1.1.20 has none of these, so there the two sets differ
+only in the questions asked.
 
 Questions asked (text in `bench_one.py`), through `assistant.chat()`, so search, prompt building and the runner are the
 app's own:
@@ -41,12 +47,20 @@ app's own:
 - `open`: the long question (includes the model load), then a follow-up. The follow-up carries only the first 300
   characters of the first answer.
 
+Timings are taken around the app's model load and model call, and the token counts and reading and writing times are the
+runner's own, so both versions report the same figures.
+
+The Stop figure is the time from the benchmark telling `assistant.chat()` to stop until it returns. In the app, 1.1.20
+learns of Stop only when writing to the page fails, and it writes nothing while the model reads the question, so the real
+wait there can be longer. #547 sends pings during that time.
+
 A memory guard kills the runner when free memory drops under 0.3 GB (`--min-free-gb`), and the result file says so.
 
-## Run of 2026-11-29
+## #547 run of 2026-11-29
 
 `ec68630` (its `llm_local.py`, `assistant.py` and `packaging/llm` are the same at `6ed920e`), runner built from that
-source with llama.cpp b12032. Ryzen 7 5800X3D, 32 GB, Windows 10, nothing else running.
+source with llama.cpp b12032. Ryzen 7 5800X3D, 32 GB, Windows 10, nothing else running. These runs used an earlier
+version of the scripts that read the same figures from #547's own phase events.
 
 Shipped model, Gemma 4 26B A4B, turns that finished (seconds):
 
@@ -66,5 +80,7 @@ Shipped model, Gemma 4 26B A4B, turns that finished (seconds):
 ## Limits of these numbers
 
 - One computer with a fast desktop CPU, one run of each combination.
-- Prompt size depends on the library installed.
-- Lastbook 1.1.20 was not measured. These scripts use #547's phase events and settings.
+- Prompt size depends on the library installed, and on the version: in a smoke test with E2B, 1.1.20 built 6,126 tokens
+  for the short question and `ec68630` 7,295. Compare tokens per second, not only whole turns.
+- The shipped 26B model has **not** been measured on 1.1.20 yet. The scripts have only been smoke-tested there, with E2B
+  on 4 cores and the `default` set.

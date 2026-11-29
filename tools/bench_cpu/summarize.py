@@ -1,7 +1,9 @@
 """Turns results/*.json into one Markdown table: python -B summarize.py > SUMMARY.md"""
 import json
+import sys
 from pathlib import Path
 
+sys.stdout.reconfigure(encoding='utf-8')     # the table has non-ASCII marks; a redirect on Windows would use cp1252
 HERE = Path(__file__).resolve().parent
 rows = ['| model | cores | limits | turn | total s | ended | prompt tokens | read question s | wrote s | tokens out | Stop to end s | runner kept | runner peak GB | min free GB |',
         '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |']
@@ -15,11 +17,8 @@ for f in sorted(HERE.glob('results/*.json')):
         rows.append(f"| {model} | {cores} | {r['limits']} | — | — | {r.get('error', 'no turns')} | | | | | | | | |")
         continue
     for t in r['turns']:
-        rt = [e for e in t['events'] if e.get('type') == 'runtime']
-        n_prompt = sum(e.get('n_prompt') or 0 for e in rt if e.get('phase') in ('complete', 'cancelled', 'incomplete'))
-        prompt_ms = sum(e.get('prompt_ms') or 0 for e in rt if e.get('phase') in ('complete', 'cancelled', 'incomplete'))
-        gen_ms = sum(e.get('gen_ms') or 0 for e in rt if e.get('phase') in ('complete', 'cancelled', 'incomplete'))
-        n_gen = sum(e.get('n_gen') or 0 for e in rt if e.get('phase') in ('complete', 'cancelled', 'incomplete'))
+        n_prompt, prompt_ms, gen_ms, n_gen = (sum(x.get(k) or 0 for x in t['rounds'])
+                                              for k in ('n_prompt', 'prompt_ms', 'gen_ms', 'n_gen'))
         end = t.get('ended_with') or {}
         ended = end.get('type', '?')
         if ended == 'error':

@@ -1,7 +1,7 @@
 """One benchmark run of the local AI on the CPU only: one model, one core cap, one set of limits. See README.md.
 
-Needs a checkout with #547's chat code and test_models.patch applied, a runner built there without ggml-vulkan.dll, and
-a data folder with the library and the model under models/. For example:
+Needs a checkout of 1.1.20 or #547 with that version's test_models patch applied, a runner built from it without
+ggml-vulkan.dll, and a data folder with the library and the model under models/. For example:
   python -B bench_one.py --checkout ../lastbook-547 --data /path/to/LastbookData --model gemma-4-26B-A4B-it-UD-Q4_K_M.gguf
          --cap half --limits default --out results/26b-half-default.json
 Writes one JSON file with every event and phase timing. Prints the runner's log lines as they come.
@@ -16,6 +16,7 @@ from pathlib import Path
 
 import psutil
 
+sys.stdout.reconfigure(encoding='utf-8')     # answers have non-ASCII text; a redirect on Windows would use cp1252
 p = argparse.ArgumentParser()
 p.add_argument('--checkout', required=True)
 p.add_argument('--data', default=os.environ.get('LASTBOOK_DATA'), required=not os.environ.get('LASTBOOK_DATA'))
@@ -28,7 +29,7 @@ a = p.parse_args()
 a.checkout = str(Path(a.checkout).resolve())
 a.data = str(Path(a.data).resolve())
 if 'LASTBOOK_TEST_THREADS' not in (Path(a.checkout) / 'llm_local.py').read_text(encoding='utf-8'):
-    sys.exit('Apply test_models.patch to the checkout first: without it the thread count and state file are not set.')
+    sys.exit('Apply the test_models patch to the checkout first: without it the thread count and state file are not set.')
 
 # Core caps, written for an 8-core, 16-thread CPU. full: every core, 8 threads (the app's own choice there).
 # half: the first 8 logical CPUs (4 cores) and 4 threads. The runner inherits the affinity.
@@ -68,7 +69,36 @@ STOP_Q = ('A child fell from a tree and hurt their arm. It is swollen and bent a
           'How do I splint it, how do I check that the splint is not too tight, and what should I watch for on the way to help?')
 FOLLOW = 'And if the bleeding starts again after a few hours, what should I do?'
 
-record = {'model': a.model, 'cap': a.cap, 'limits': a.limits, 'threads': os.environ['LASTBOOK_TEST_THREADS'],
+# Timings are taken around the app's own calls, so they read the same on 1.1.20 and on #547. A round is one model call;
+# its figures are the runner's own "done" event.
+rounds, loads = [], []
+real_generate, real_ensure = llm_local.LOCAL.generate, llm_local.LOCAL.ensure_running
+
+
+def timed_generate(*args, **kwargs):
+    started = time.monotonic()
+    try:
+        done = real_generate(*args, **kwargs)
+    except Exception as e:
+        rounds.append({'error': str(e), 'wall_s': round(time.monotonic() - started, 2)})
+        raise
+    rounds.append({**done, 'wall_s': round(time.monotonic() - started, 2)})
+    return done
+
+
+def timed_ensure(*args, **kwargs):
+    started = time.monotonic()
+    try:
+        return real_ensure(*args, **kwargs)
+    finally:
+        if time.monotonic() - started >= 0.5:      # anything shorter found the model already loaded
+            loads.append(round(time.monotonic() - started, 2))
+
+
+llm_local.LOCAL.generate, llm_local.LOCAL.ensure_running = timed_generate, timed_ensure
+
+record = {'time_limits_in_code': hasattr(llm_local, 'ROUND_WAIT'),
+          'model': a.model, 'cap': a.cap, 'limits': a.limits, 'threads': os.environ['LASTBOOK_TEST_THREADS'],
           'affinity': psutil.Process().cpu_affinity(), 'started': time.strftime('%Y-%m-%d %H:%M:%S'), 'turns': [],
           'memory_abort': False}
 
@@ -120,6 +150,8 @@ def turn(label, history, stop_after_prompt_s=None):
     """One question. stop_after_prompt_s: press Stop that many seconds after the model starts reading the question."""
     events, t0 = [], time.monotonic()
     prompt_seen, stop_at = [None], [None]
+    rounds.clear()
+    loads.clear()
 
     def emit(ev):
         now = round(time.monotonic() - t0, 2)
@@ -127,9 +159,6 @@ def turn(label, history, stop_after_prompt_s=None):
         if ev.get('type') == 'delta':
             events.append({'t': now, 'type': 'delta', 'n': len(ev.get('text') or '')})
             return
-        if ev.get('type') == 'runtime' or ev.get('phase'):
-            if ev.get('phase') == 'prompt' and prompt_seen[0] is None:
-                prompt_seen[0] = time.monotonic()
         events.append({'t': now, **{k: v for k, v in ev.items() if k not in ('sources', 'answer', 'consulted')},
                        **({'answer_chars': len(ev['answer'])} if isinstance(ev.get('answer'), str) else {})})
         if ev.get('type') == 'done':
@@ -139,7 +168,7 @@ def turn(label, history, stop_after_prompt_s=None):
         if stop_after_prompt_s is None:
             return False
         if prompt_seen[0] is None:
-            # assistant passes runtime phases to on_runtime, not to emit: fall back to the runner's state
+            # the model has the question once it is loaded and the answer holds the lock
             if llm_local.LOCAL.state == 'ready' and llm_local.LOCAL.gen_lock.locked():
                 prompt_seen[0] = time.monotonic()
             return False
@@ -158,7 +187,8 @@ def turn(label, history, stop_after_prompt_s=None):
         err = f'{type(e).__name__}: {e}'
     end = time.monotonic()
     proc = llm_local.LOCAL.proc
-    rec = {'label': label, 'total_s': round(end - t0, 1), 'exception': err, 'events': events,
+    rec = {'label': label, 'total_s': round(end - t0, 1), 'exception': err, 'load_s': list(loads), 'rounds': list(rounds),
+           'first_text_s': next((e['t'] for e in events if e['type'] == 'delta'), None), 'events': events,
            'stop_pressed_s': round(stop_at[0] - t0, 2) if stop_at[0] else None,
            'stop_to_end_s': round(end - stop_at[0], 2) if stop_at[0] else None,
            'runner_pid_before': pid_before, 'runner_pid_after': proc.pid if proc and proc.poll() is None else None,
