@@ -960,6 +960,29 @@ class ParallelDownloads(Base):
             d.run()
         self.assertEqual((e.exception.code, e.exception.extra), ('unreachable', {'host': '127.0.0.1'}))
 
+    def test_first_address_that_never_answers_leaves_the_next_its_time(self):
+        """A host with two addresses, the first never answering (IPv6 that the network drops, say): each piece's connection waits
+        out the first, then reaches the second, as one connection does. Before, the first used up the whole timeout and the
+        second was given none, so every piece failed and a large file gave up as 'unreachable'."""
+        real_lookup, real_wait, stalled = socket.getaddrinfo, download._StoppableConnection._wait, set()
+
+        def lookup(*a, **kw):
+            return real_lookup(*a, **kw) * 2                        # the same address twice: the first copy plays the silent one
+
+        def wait(conn, sock, write, deadline):
+            if write and conn not in stalled:                       # the first connect of each connection: nothing ever comes back
+                stalled.add(conn)
+                time.sleep(max(0, deadline - time.monotonic()))
+                raise TimeoutError('timed out')
+            return real_wait(conn, sock, write, deadline)
+        d = download.Download(f'{self.base}/big.bin', self.tmp / 'dl' / 'big.bin', len(self.big), sha(self.big), download.Control(),
+                              allowed=ALLOWED, context=self.ctx, timeout=1)
+        with pieces(n=2, piece=MiB), fast_backoff(), mock.patch.object(download.socket, 'getaddrinfo', lookup), \
+                mock.patch.object(download._StoppableConnection, '_wait', wait):
+            p = d.run()
+        self.assertEqual(Path(p).read_bytes(), self.big)
+        self.assertEqual(len(self.ranges()), 4)                     # every piece on its first try
+
     def test_redirect_to_unknown_host_refused(self):
         self.files.redirect['big.bin'] = 'https://evil.example/big.bin'
         with pieces(), self.assertRaises(download.Failed) as e:
