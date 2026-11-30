@@ -34,7 +34,7 @@ not use it.
    Results go to `results/<commit of the checkout>/` beside the scripts, so two versions do not share results, and
    finished runs are skipped. The checkout must be a git checkout. Local changes do not change the commit: move the
    folder away to measure an edited checkout again. A run that takes too long is stopped with the processes it started,
-   and nothing else.
+   and nothing else. If any of them may still be running, no further run starts: check they are gone, then start it again.
 
 Core caps (written for an 8-core, 16-thread CPU): `full` is every core with 8 threads, `half` is the first 8 logical
 CPUs (4 cores) with 4 threads.

@@ -19,44 +19,42 @@ TIMEOUT = {'default': 60 * 60, 'open': 3 * 60 * 60}     # a run that hangs past 
 
 
 def kill_tree(child):
-    """Stops one benchmark process and what it started (its runner), and nothing else. Returns the processes it could
-    not stop, as 'pid: reason' strings, so the caller can report them."""
+    """Stops one benchmark process and what it started (its runner), and nothing else. Returns what may still be
+    running, as 'pid: reason' strings. The benchmark itself is stopped even when its children cannot be listed."""
     import psutil
-    failed = []
+    left = []
     try:
-        parent = psutil.Process(child.pid)
-        tree = parent.children(recursive=True) + [parent]      # listed before anything is killed
-    except psutil.NoSuchProcess:
-        return failed
+        below = psutil.Process(child.pid).children(recursive=True)      # listed before anything is killed
     except psutil.Error as e:
-        return [f'{child.pid}: list children: {e}']
-    for p in tree:
+        below = []
+        left.append(f'{child.pid}: could not list what it started: {e}')
+    for p in below:
         try:
             p.kill()
         except psutil.NoSuchProcess:
             pass
         except psutil.Error as e:
-            failed.append(f'{p.pid}: {e}')
+            left.append(f'{p.pid}: {e}')
     try:
+        child.kill()
         child.wait(timeout=10)
-    except subprocess.TimeoutExpired:
-        failed.append(f'{child.pid}: still running after kill')
-    except OSError as e:
-        failed.append(f'{child.pid}: wait: {e}')
-    return failed
+    except (OSError, subprocess.TimeoutExpired) as e:
+        left.append(f'{child.pid}: {e}')
+    return left
 
 
 def run_one(command, out_log, timeout):
-    """The exit code of one run, or 'timeout' (with a note of what was left running)."""
+    """(exit code or 'timeout', what may still be running) for one run."""
     with open(out_log, 'w', encoding='utf-8') as f:
         child = subprocess.Popen(command, stdout=f, stderr=subprocess.STDOUT, env=dict(os.environ, PYTHONUTF8='1'))
         try:
-            return child.wait(timeout=timeout)
+            return child.wait(timeout=timeout), []
         except subprocess.TimeoutExpired:
-            failed = kill_tree(child)
-            return 'timeout' if not failed else 'timeout; left: ' + ', '.join(failed)
+            return 'timeout', kill_tree(child)
         except BaseException:      # Ctrl+C: do not leave a model loaded
-            kill_tree(child)
+            left = kill_tree(child)
+            if left:
+                print('may still be running: ' + ', '.join(left), flush=True)
             raise
 
 
@@ -101,10 +99,14 @@ def main():
                 results.mkdir(parents=True, exist_ok=True)
                 say(f'start {name}')
                 t = time.monotonic()
-                code = run_one([sys.executable, '-B', str(HERE / 'bench_one.py'), '--checkout', str(folder), '--data', data,
-                                '--model', model, '--cap', cap, '--limits', lim, '--expect-commit', commit, '--out', str(out)],
-                               out.with_suffix('.log'), TIMEOUT[lim])
+                code, left = run_one([sys.executable, '-B', str(HERE / 'bench_one.py'), '--checkout', str(folder), '--data', data,
+                                      '--model', model, '--cap', cap, '--limits', lim, '--expect-commit', commit,
+                                      '--out', str(out)], out.with_suffix('.log'), TIMEOUT[lim])
                 say(f'end {name}: exit {code} after {time.monotonic() - t:.0f} s')
+                if left:      # a model still loaded would skew every later figure
+                    say('stopping: may still be running: ' + ', '.join(left))
+                    log.close()
+                    sys.exit('Check those processes are gone, then start run_all.py again.')
                 time.sleep(20)      # memory given back before the next model loads
     say('all runs done')
 
