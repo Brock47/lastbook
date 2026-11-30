@@ -128,8 +128,8 @@
   },
   {
    "id": "frequencies",
-   "label": "Bands and channels I can use?",
-   "hint": "Ham bands, weather radio channels, which radio type uses what",
+   "label": "Amateur radio use?",
+   "hint": "Ham, GMRS, FRS, CB",
    "read": [
     {
      "doc": "ham-reference-50110f1fd49f96af",
@@ -158,12 +158,11 @@
    "context": [
     "radio",
     "ham",
-    "band",
-    "bands",
-    "channel",
-    "channels",
     "gmrs",
-    "frs"
+    "frs",
+    "cb",
+    "transmit",
+    "license"
    ],
    "unless": [
     "frequency of earthquakes",

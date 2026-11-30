@@ -566,11 +566,13 @@ DRANK_NOT_POISON = ['kill myself', 'i want to kill myself', 'she wants to kill h
 TOPS = sorted({*TOPS, *DRANK_AND_VOMIT, *DRANK_UNDISTURBED, *DRANK_NOT_POISON})
 
 # PR #549 regression guards (maintainer ask, 2026-11-29): the radio-frequencies choice must not
-# poach non-radio queries. 'frequency of earthquakes' opens the earthquake choice as on main.
+# poach non-radio queries. Added round 4: 'rubber band' → Wounds, 'drainage channel' → empty.
 FREQ_REGRESSION = {
     'radio frequencies': ['comms', 'frequencies'],
     'frequency of earthquakes': ['disaster', 'earthquake-now'],
     'urination frequency': (),   # no match — label form-matched "frequency"; dropped poaching word from label
+    'rubber band': ['hurt', None],   # not radio — bare 'band' in old label/hint/context matched incorrectly
+    'drainage channel': (),          # no match — bare 'channel' in old label/hint/context matched incorrectly
 }
 TOPS = sorted({*TOPS, *FREQ_REGRESSION})
 
