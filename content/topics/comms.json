@@ -128,7 +128,7 @@
   },
   {
    "id": "frequencies",
-   "label": "What frequencies can I use?",
+   "label": "Bands and channels I can use?",
    "hint": "Ham bands, weather radio channels, which radio type uses what",
    "read": [
     {

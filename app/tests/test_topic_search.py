@@ -570,6 +570,7 @@ TOPS = sorted({*TOPS, *DRANK_AND_VOMIT, *DRANK_UNDISTURBED, *DRANK_NOT_POISON})
 FREQ_REGRESSION = {
     'radio frequencies': ['comms', 'frequencies'],
     'frequency of earthquakes': ['disaster', 'earthquake-now'],
+    'urination frequency': (),   # no match — label form-matched "frequency"; dropped poaching word from label
 }
 TOPS = sorted({*TOPS, *FREQ_REGRESSION})
 
@@ -660,7 +661,10 @@ class TopicSearch(unittest.TestCase):
             top = dict(zip(TOPS, (ok(e) for e in r['tops'])))
             for q, first in FREQ_REGRESSION.items():
                 with self.subTest(q=q, segmenter=r['segmenter']):
-                    self.assertEqual(top[q][:1], [first])
+                    if not first:
+                        self.assertEqual(top[q], [])   # no match expected
+                    else:
+                        self.assertEqual(top[q][:1], [first])
 
     def test_emergency_words_open_first_aid(self):
         for r in self.modes:

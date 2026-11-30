@@ -81,7 +81,7 @@
    "No modern civilian land-navigation manual.",
    "No practical emergency-antenna builds for handhelds (tape-measure or roll-up J-pole, counterpoise upgrades); the antenna theory and math are in NEETS Module 10 and Wireless Networking in the Developing World, but not quick field builds.",
    "No one-page emergency frequency reference beyond NOAA Weather Radio: 2-meter calling (146.520), marine channel 16, and the CB/FRS/GMRS/MURS channel maps.",
-   "The service-comparison sources (TACDA, 2017 journal) describe FRS and GMRS at pre-2017 values: FRS channels 1-7 are now allowed 2 watts ERP (FCC 17-57), and the GMRS/FRS channel split changed the same year."
+   "The service-comparison sources (TACDA, 2017 journal) are pre-2017; current FRS and GMRS channel and power rules are not covered."
   ],
   "disagree": [
    "Sources disagree on the GMRS licence term (ARES 2015 vs TACDA)."
