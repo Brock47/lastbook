@@ -641,7 +641,7 @@ html.plat-win.in-app body:not(.v-wiki) .tb-title b{display:none}
 .txpanel input{width:100%;min-height:40px;border:1px solid var(--line);border-radius:var(--r-ctl);padding:6px 14px;background:var(--bg)}
 .cues{overflow:auto;flex:1}
 @media (max-width:999px){.txpanel{position:static;max-height:none}.cues{max-height:48vh}}
-.cue{display:flex;gap:12px;width:100%;text-align:left;border:0;background:transparent;padding:10px 14px;cursor:pointer;font-size:15px;line-height:1.45;color:var(--ink)}
+.cue{display:flex;gap:12px;width:100%;text-align:left;border:0;background:transparent;padding:10px 14px;cursor:pointer;font-size:15px;line-height:1.45;color:var(--ink);content-visibility:auto;contain-intrinsic-size:auto 140px}
 .cue:hover{background:var(--sunk)}
 .cue time{flex:none;font-variant-numeric:tabular-nums;color:var(--accent);font-weight:750;min-width:44px}
 .cue.on{background:var(--accent-soft)}

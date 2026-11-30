@@ -120,11 +120,13 @@ function isWatched(id, p, v) {
   const dur = (v && v.duration) || (p && p.d);
   return Boolean(p && p.t && dur && p.t >= dur * 0.9);
 }
+// Far enough in, and not at the end: offered as "Resume" on the watch page and as "Continue watching" in the lists
+const canResume = (p, dur) => p.t > 15 && (!dur || p.t < dur - 20);
 // This device's history is kept for every library opened on it (each download is its own library): show only what the open one holds
 const HELD = {};
 const held = ids => Promise.all(ids.map(id => HELD[id] ?? (HELD[id] = fetch('/api/doc/' + encodeURIComponent(id)).then(r => r.status !== 404 && r.status !== 400).catch(() => true)))).then(ok => ids.filter((_, i) => ok[i]));
 async function resumable(n = 60) {
-  const list = Object.entries(vprog()).filter(([id, v]) => !isWatched(id, v) && v.t > 10 && (!v.d || v.t < v.d - 15)).sort((a, b) => b[1].at - a[1].at).slice(0, n);
+  const list = Object.entries(vprog()).filter(([id, v]) => !isWatched(id, v) && canResume(v, v.d)).sort((a, b) => b[1].at - a[1].at).slice(0, n);
   const ok = new Set(await held(list.map(([id]) => id)));
   return list.filter(([id]) => ok.has(id));
 }
@@ -629,7 +631,7 @@ async function videoRow(row, q) {
   const add = d => {
     $('#vg').insertAdjacentHTML('beforeend', d.items.map(v => vcard(v)).join('') || (off ? '' : '<div class="empty" style="grid-column:1/-1">No videos match. Try another word or length.</div>'));
     $('#vmore').innerHTML = d.more ? '<button class="btn plain" id="vmb">Show more videos</button>' : '';
-    if (d.more) $('#vmb').onclick = async () => { off += 48; add(await api(`/api/videos/${row}?q=${encodeURIComponent(qq)}&len=${len}&sort=${sort}&offset=${off}`)) };
+    if (d.more) $('#vmb').onclick = async () => { off += 48; add(await api(`/api/videos/${row}?q=${encodeURIComponent(qq)}&len=${len}&sort=${sort}&offset=${off}`)); $$('#vg .vcard')[off]?.focus() };   // the button is gone: go on from the first new video
   };
   add(first);
 }
@@ -681,7 +683,7 @@ async function watch(id, t, from) {
   remember({ key: 'v:' + id, title: d.title, href: selfHref, sub: 'Video · ' + fmtDur(d.duration) });
   const p = vprog()[id];
   const start = t !== null && Number.isFinite(+t) && +t >= 0 ? +t : null;
-  const resumeAt = start === null && p && p.t > 15 && (!d.duration || p.t < d.duration - 20) ? p.t : 0;
+  const resumeAt = start === null && p && canResume(p, d.duration || p.d) ? p.t : 0;
   const watched = isWatched(id, p, d);
   main.innerHTML = `<div class="rtop">${backButton(from, ['nav.videos', 'Videos'])}</div>
   <div class="watch">
@@ -724,7 +726,10 @@ async function watch(id, t, from) {
   if (resumeAt) {
     $('#resYes').onclick = () => { vid.currentTime = resumeAt; vid.play().catch(() => { }); $('#resume')?.remove() };
     $('#resNo').onclick = () => { vid.currentTime = 0; vid.play().catch(() => { }); $('#resume')?.remove() };
-    vid.addEventListener('play', () => { $('#resume')?.remove() });
+    // the player's own Play while the offer still shows: take it, rather than start over and lose the place
+    vid.addEventListener('play', () => { const r = $('#resume'); if (r && !r.hidden && vid.currentTime < 1) vid.currentTime = resumeAt; r?.remove() });
+    // a place the person picks (the player's bar, a transcript line, a saved moment) answers it too, even in the first second
+    vid.addEventListener('seeking', () => $('#resume')?.remove());
   }
   const updateWatchedBtn = () => {
     const b = $('#markWatched');
@@ -805,13 +810,19 @@ async function watch(id, t, from) {
       : `<p class="muted" style="padding:12px 14px">${cues.length ? 'No matching words.' : 'No transcript was saved for this video, so search and the assistant can’t see what’s said in it.'}</p>`;
   };
   draw('');
-  $('#cueQ').addEventListener('input', e => draw(e.target.value.trim()));
-  box.addEventListener('click', e => { const b = e.target.closest('.cue'); if (b && b.dataset.t !== '') { vid.currentTime = +b.dataset.t; vid.play().catch(() => { }); if (innerWidth < 1000) scrollTo({ top: 0, behavior: 'smooth' }) } });
+  let typing;   // redraw once typing stops, not on every key: a long transcript takes a moment to draw
+  $('#cueQ').addEventListener('input', e => { clearTimeout(typing); typing = setTimeout(() => draw(e.target.value.trim()), 150) });
+  // a line picked in the transcript answers the Resume offer at once: before the video knows its length, play comes before seeking
+  box.addEventListener('click', e => { const b = e.target.closest('.cue'); if (b && b.dataset.t !== '') { $('#resume')?.remove(); vid.currentTime = +b.dataset.t; vid.play().catch(() => { }); if (innerWidth < 1000) scrollTo({ top: 0, behavior: 'smooth' }) } });
   let lastOn = null;
+  const follow = c => {   // scroll the list only: scrollIntoView would also scroll the page back up to the panel
+    const r = c.getBoundingClientRect(), b = box.getBoundingClientRect();
+    if (r.top < b.top) box.scrollTop += r.top - b.top; else if (r.bottom > b.bottom) box.scrollTop += r.bottom - b.bottom;
+  };
   vid.addEventListener('timeupdate', () => {
     const now = vid.currentTime; let on = null;
     for (const b of box.children) { if (b.dataset && b.dataset.t !== '' && +b.dataset.t <= now) on = b; else if (on) break }
-    if (on !== lastOn) { lastOn && lastOn.classList.remove('on'); on && on.classList.add('on'); lastOn = on; if (on && !$('#cueQ').value && innerWidth >= 1000) on.scrollIntoView({ block: 'nearest' }) }
+    if (on !== lastOn) { lastOn && lastOn.classList.remove('on'); on && on.classList.add('on'); lastOn = on; if (on && !$('#cueQ').value && innerWidth >= 1000) follow(on) }
   });
   try {
     const rel = await api('/api/videos/related/' + encodeURIComponent(id));
@@ -907,6 +918,7 @@ function wireMoments({ video = null, player = null, available = null, start = nu
       const time = +play.dataset.momentPlay;
       if (player.readyState < 1 || player.error) return say('This video is not ready to play.', true);
       if (time >= player.duration) return say('This moment is beyond the end of this video.', true);
+      $('#resume')?.remove();   // a picked moment answers the Resume offer before Play: some browsers play before they seek
       player.currentTime = time; player.play().catch(() => { }); say(''); return;
     }
     const rename = e.target.closest('[data-moment-edit]'), remove = e.target.closest('[data-moment-remove]');
