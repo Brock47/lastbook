@@ -15,6 +15,7 @@ not use it.
 | `test_run_all.py` | a timed-out run stops only its own processes (stand-ins; `python -B -m unittest discover -s tools/bench_cpu`) |
 | `test_models-1.1.20.patch`, `test_models-547.patch` | test-only change to `llm_local.py`; never to be merged |
 | `results-2026-11-29.md` | the full table from the #547 run below |
+| `results-2026-11-29-26b.md` | shipped 26B on #547 and 1.1.20, all turns finished |
 
 ## Method
 
@@ -58,7 +59,10 @@ The Stop figure is the time from the benchmark telling `assistant.chat()` to sto
 learns of Stop only when writing to the page fails, and it writes nothing while the model reads the question, so the real
 wait there can be longer. #547 sends pings during that time.
 
-A memory guard kills the runner when free memory drops under 0.3 GB (`--min-free-gb`), and the result file says so.
+A memory guard kills the runner when committed memory passes 97% of the commit limit, RAM plus page file
+(`--max-commit-pct`; outside Windows, the share of RAM and swap in use), and the result file says so. It used to go by
+free memory, which Windows keeps near 0.3 GB during a 26B run on 32 GB by trimming the model's file-mapped pages.
+The 2026-11-29 #547 run below used that older guard.
 
 ## #547 run of 2026-11-29
 
@@ -86,5 +90,5 @@ Shipped model, Gemma 4 26B A4B, turns that finished (seconds):
 - One computer with a fast desktop CPU, one run of each combination.
 - Prompt size depends on the library installed, and on the version: in a smoke test with E2B, 1.1.20 built 6,126 tokens
   for the short question and `ec68630` 7,295. Compare tokens per second, not only whole turns.
-- The shipped 26B model has **not** been measured on 1.1.20 yet. The scripts have only been smoke-tested there, with E2B
-  on 4 cores and the `default` set.
+- Later runs of the shipped 26B on 1.1.20 and on #547 at `728fa07`, with every turn finished, are in
+  `results-2026-11-29-26b.md`.

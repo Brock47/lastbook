@@ -30,7 +30,9 @@ p.add_argument('--cap', choices=['full', 'half'], required=True)
 p.add_argument('--limits', choices=['default', 'open'], required=True)
 p.add_argument('--out', required=True)
 p.add_argument('--expect-commit', help='the checkout commit run_all.py recorded; abort if the checkout is at another')
-p.add_argument('--min-free-gb', type=float, default=float(os.environ.get('BENCH_MIN_FREE_GB') or 0.3))
+# Kill the runner only when committed memory nears the commit limit (RAM + page file). Free memory is no guide: Windows
+# keeps it near 0.3 GB by trimming the model's file-mapped pages, which a 26B run on 32 GB does all the time.
+p.add_argument('--max-commit-pct', type=float, default=float(os.environ.get('BENCH_MAX_COMMIT_PCT') or 97))
 a = p.parse_args()
 a.checkout = str(Path(a.checkout).resolve())
 a.data = str(Path(a.data).resolve())
@@ -116,8 +118,31 @@ def save():
     out.write_text(json.dumps(record, indent=1, ensure_ascii=False), encoding='utf-8')
 
 
-# Memory watch: peak working set of the runner, and the system's available memory. Kills the runner if memory runs out.
-peak = {'runner_rss': 0, 'min_available': psutil.virtual_memory().available}
+# Memory watch: peak working set of the runner, the lowest available memory, and committed memory, which is what the
+# guard goes by.
+peak = {'runner_rss': 0, 'min_available': psutil.virtual_memory().available, 'commit_pct': 0.0}
+
+
+def commit_pct():
+    """Committed memory as a percentage of the commit limit (Windows), or None when Windows will not say. Elsewhere the
+    nearest figure psutil has: the share of RAM and swap that is in use."""
+    if os.name != 'nt':
+        ram, swap = psutil.virtual_memory(), psutil.swap_memory()
+        return 100.0 * (1 - (ram.available + swap.free) / (ram.total + swap.total))
+    import ctypes
+    from ctypes import wintypes
+
+    class PI(ctypes.Structure):
+        _fields_ = [('cb', wintypes.DWORD), ('CommitTotal', ctypes.c_size_t), ('CommitLimit', ctypes.c_size_t),
+                    ('CommitPeak', ctypes.c_size_t), ('PhysicalTotal', ctypes.c_size_t),
+                    ('PhysicalAvailable', ctypes.c_size_t), ('SystemCache', ctypes.c_size_t),
+                    ('KernelTotal', ctypes.c_size_t), ('KernelPaged', ctypes.c_size_t),
+                    ('KernelNonpaged', ctypes.c_size_t), ('PageSize', ctypes.c_size_t),
+                    ('HandleCount', wintypes.DWORD), ('ProcessCount', wintypes.DWORD), ('ThreadCount', wintypes.DWORD)]
+    pi = PI(cb=ctypes.sizeof(PI))
+    if not ctypes.windll.psapi.GetPerformanceInfo(ctypes.byref(pi), pi.cb):
+        return None
+    return 100.0 * pi.CommitTotal / pi.CommitLimit
 watching = threading.Event()
 
 
@@ -130,10 +155,13 @@ def watch():
             if proc and proc.poll() is None:
                 rss = psutil.Process(proc.pid).memory_info().rss
                 peak['runner_rss'] = max(peak['runner_rss'], rss)
-                if vm.available < a.min_free_gb * 2**30:
-                    record['memory_abort'] = True
-                    print(f'BENCH: available memory {vm.available / 2**30:.1f} GB, killing the runner', flush=True)
-                    proc.kill()
+                pct = commit_pct()
+                if pct is not None:
+                    peak['commit_pct'] = max(peak['commit_pct'], pct)
+                    if pct > a.max_commit_pct:
+                        record['memory_abort'] = True
+                        print(f'BENCH: committed memory at {pct:.0f}% of the limit, killing the runner', flush=True)
+                        proc.kill()
         except (psutil.Error, OSError, AttributeError):
             pass
         time.sleep(0.5)
@@ -187,6 +215,8 @@ def turn(label, history, stop_after_prompt_s=None):
         return False
 
     peak['runner_rss'] = 0
+    peak['min_available'] = psutil.virtual_memory().available
+    peak['commit_pct'] = 0.0
     pid_before = llm_local.LOCAL.proc.pid if llm_local.LOCAL.proc else None
     print(f'BENCH: turn {label} start', flush=True)
     try:
@@ -202,7 +232,8 @@ def turn(label, history, stop_after_prompt_s=None):
            'stop_to_end_s': round(end - stop_at[0], 2) if stop_at[0] else None,
            'runner_pid_before': pid_before, 'runner_pid_after': proc.pid if proc and proc.poll() is None else None,
            'runner_peak_rss_gb': round(peak['runner_rss'] / 2**30, 2),
-           'min_available_gb': round(peak['min_available'] / 2**30, 2)}
+           'min_available_gb': round(peak['min_available'] / 2**30, 2),
+           'commit_peak_pct': round(peak['commit_pct'], 1)}
     last = next((e for e in reversed(events) if e.get('type') in ('done', 'stopped', 'error')), None)
     rec['ended_with'] = last
     record['turns'].append(rec)
