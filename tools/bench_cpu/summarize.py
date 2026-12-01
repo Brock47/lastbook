@@ -32,5 +32,5 @@ for f in sorted(HERE.glob('results/*/*.json')):
                     f"{prompt_ms / 1000:.0f} | {gen_ms / 1000:.0f} | {n_gen or ''} | {t['stop_to_end_s'] or ''} | {kept} | "
                     f"{t['runner_peak_rss_gb']} | {t['min_available_gb']} | {t.get('commit_peak_pct', '')} |")
     if r.get('memory_abort'):
-        rows.append(f"| {f.parent.name} | {model} | {cores} | {r['limits']} | MEMORY ABORT: runner killed, committed memory near the limit | | | | | | | | | | | |")
+        rows.append(f"| {f.parent.name} | {model} | {cores} | {r['limits']} | MEMORY ABORT: runner killed, {r.get('memory_abort_reason') or 'memory guard'} | | | | | | | | | | | |")
 print('\n'.join(rows))

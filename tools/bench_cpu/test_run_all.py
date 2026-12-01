@@ -1,7 +1,10 @@
-"""A timed-out run stops its own processes only. psutil and the processes are stand-ins; nothing is started.
+"""Timeout cleanup, when the runs stop, and the memory abort row. Processes and results are stand-ins; nothing is started.
 
   python -B -m unittest discover -s tools/bench_cpu
 """
+import io
+import json
+import runpy
 import subprocess
 import sys
 import tempfile
@@ -88,18 +91,62 @@ class Timeout(unittest.TestCase):
 
 
 class Matrix(unittest.TestCase):
-    def test_no_further_run_starts_when_something_may_be_left_running(self):
+    def _main(self, outcome):
+        """(exit code of main, or None when it finished; how many runs started) when every run ends with outcome."""
         with tempfile.TemporaryDirectory() as d, \
                 mock.patch.object(sys, 'argv', ['run_all.py', '--checkout', d, '--data', d]), \
                 mock.patch.object(run_all, 'HERE', Path(d)), \
                 mock.patch.object(run_all.checkout, 'commit', return_value='abc'), \
                 mock.patch.object(run_all.time, 'sleep'), \
                 mock.patch('builtins.print'), \
-                mock.patch.object(run_all, 'run_one', return_value=('timeout', ['2: refuses to stop'])) as run_one:
-            with self.assertRaises(SystemExit) as stopped:
+                mock.patch.object(run_all, 'run_one', return_value=outcome) as run_one:
+            try:
                 run_all.main()
-        self.assertTrue(stopped.exception.code)      # not a success exit
-        run_one.assert_called_once()
+                stopped = None
+            except SystemExit as e:
+                stopped = e.code
+        return stopped, run_one.call_count
+
+    def test_no_further_run_starts_when_something_may_be_left_running(self):
+        stopped, runs = self._main(('timeout', ['2: refuses to stop']))
+        self.assertTrue(stopped)      # not a success exit
+        self.assertEqual(runs, 1)
+
+    def test_no_further_run_starts_after_a_failed_run(self):
+        stopped, runs = self._main((2, []))
+        self.assertTrue(stopped)
+        self.assertEqual(runs, 1)
+
+    def test_the_other_runs_go_on_after_a_good_run_or_a_clean_timeout(self):
+        for code in (0, 'timeout'):
+            with self.subTest(code=code):
+                self.assertEqual(self._main((code, [])), (None, 4))
+
+
+class Summary(unittest.TestCase):
+    def row(self, **extra):
+        """The memory abort row summarize.py prints for one stand-in result."""
+        turn = {'label': 'short', 'total_s': 1, 'rounds': [], 'runner_pid_before': None, 'runner_pid_after': None,
+                'stop_to_end_s': None, 'runner_peak_rss_gb': 1, 'min_available_gb': 0.3}
+        result = {'model': 'x-it.gguf', 'cap': 'full', 'limits': 'default', 'turns': [turn], 'memory_abort': True, **extra}
+        with tempfile.TemporaryDirectory() as d:
+            script = Path(d) / 'summarize.py'
+            script.write_bytes((Path(__file__).resolve().parent / 'summarize.py').read_bytes())
+            out = Path(d) / 'results' / 'abc' / 'x.json'
+            out.parent.mkdir(parents=True)
+            out.write_text(json.dumps(result), encoding='utf-8')
+            printed = io.TextIOWrapper(io.BytesIO(), encoding='utf-8')
+            with mock.patch.object(sys, 'stdout', printed):
+                runpy.run_path(str(script))
+            printed.seek(0)
+            return next(line for line in printed.read().splitlines() if 'MEMORY ABORT' in line)
+
+    def test_a_recorded_reason_is_kept(self):
+        self.assertIn('runner killed, committed memory at 98% of the limit |',
+                      self.row(memory_abort_reason='committed memory at 98% of the limit'))
+
+    def test_an_older_result_without_one_names_no_measure(self):
+        self.assertIn('runner killed, memory guard |', self.row())
 
 
 if __name__ == '__main__':

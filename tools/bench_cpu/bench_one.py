@@ -160,6 +160,7 @@ def watch():
                     peak['commit_pct'] = max(peak['commit_pct'], pct)
                     if pct > a.max_commit_pct:
                         record['memory_abort'] = True
+                        record['memory_abort_reason'] = f'committed memory at {pct:.0f}% of the limit'
                         print(f'BENCH: committed memory at {pct:.0f}% of the limit, killing the runner', flush=True)
                         proc.kill()
         except (psutil.Error, OSError, AttributeError):

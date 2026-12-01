@@ -107,8 +107,13 @@ def main():
                     say('stopping: may still be running: ' + ', '.join(left))
                     log.close()
                     sys.exit('Check those processes are gone, then start run_all.py again.')
+                if code not in (0, 'timeout'):      # whatever broke this run would likely break the rest
+                    say('stopping: that run failed')
+                    log.close()
+                    sys.exit(f'Read {out.with_suffix(".log")}, fix the cause, then start run_all.py again.')
                 time.sleep(20)      # memory given back before the next model loads
     say('all runs done')
+    log.close()
 
 
 if __name__ == '__main__':
