@@ -128,10 +128,12 @@ def run_one(command, out_log, timeout):
 
 
 def read_result(path):
+    """The result record, or None when the file is missing, malformed, or not a result object."""
     try:
-        return json.loads(path.read_text(encoding='utf-8'))
+        record = json.loads(path.read_text(encoding='utf-8'))
     except (OSError, ValueError):
         return None
+    return record if isinstance(record, dict) else None
 
 
 def write_result(path, record):

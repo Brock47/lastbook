@@ -275,6 +275,11 @@ class Summary(unittest.TestCase):
         lines = self._lines(text='{"model": "x')
         self.assertTrue(any('UNREADABLE RESULT: x.json' in line for line in lines))
 
+    def test_a_file_that_is_not_a_result_object_is_named(self):
+        for text in ('123', '[]', '"x"', 'true'):
+            with self.subTest(text=text):
+                self.assertTrue(any('UNREADABLE RESULT' in line for line in self._lines(text=text)))
+
     def test_every_row_has_the_header_columns(self):
         for lines in (self._lines(text='{'), self._lines(turns=[], exit=1, memory_abort=True), self._lines()):
             self.assertEqual({line.count('|') for line in lines}, {17})
