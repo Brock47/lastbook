@@ -37,6 +37,7 @@ not use it.
    folder away to measure an edited checkout again. A run that takes too long is stopped with the processes it started,
    and nothing else. If any of them may still be running, no further run starts: check they are gone, then start it again.
    A run that exits with an error also stops the rest.
+   A run that exits with an error or times out is never marked finished, so the next start runs it again.
 
 Core caps (written for an 8-core, 16-thread CPU): `full` is every core with 8 threads, `half` is the first 8 logical
 CPUs (4 cores) with 4 threads.

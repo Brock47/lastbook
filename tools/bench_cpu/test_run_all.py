@@ -122,6 +122,35 @@ class Matrix(unittest.TestCase):
             with self.subTest(code=code):
                 self.assertEqual(self._main((code, [])), (None, 4))
 
+    def test_a_run_that_ends_badly_after_saying_finished_is_run_again(self):
+        for outcome in ((1, []), ('timeout', []), ('timeout', ['2: refuses to stop'])):
+            started = []
+
+            def stand_in(command, out_log, timeout):
+                out = Path(command[command.index('--out') + 1])
+                started.append(out.name)
+                if len(started) > 1 and out.name != started[0]:
+                    return 0, []
+                out.write_text(json.dumps({'checkout_commit': 'abc', 'turns': [1], 'finished': 'now'}), encoding='utf-8')
+                return outcome if len(started) == 1 else (0, [])
+
+            with self.subTest(outcome=outcome), tempfile.TemporaryDirectory() as d, \
+                    mock.patch.object(sys, 'argv', ['run_all.py', '--checkout', d, '--data', d]), \
+                    mock.patch.object(run_all, 'HERE', Path(d)), \
+                    mock.patch.object(run_all.checkout, 'commit', return_value='abc'), \
+                    mock.patch.object(run_all.time, 'sleep'), \
+                    mock.patch('builtins.print'), \
+                    mock.patch.object(run_all, 'run_one', side_effect=stand_in):
+                try:
+                    run_all.main()
+                except SystemExit:
+                    pass
+                kept = json.loads((Path(d) / 'results' / 'abc' / started[0]).read_text(encoding='utf-8'))
+                self.assertEqual(kept, {'checkout_commit': 'abc', 'turns': [1], 'exit': outcome[0]})
+                first, before = started[0], len(started)
+                run_all.main()
+                self.assertIn(first, started[before:])
+
 
 class Summary(unittest.TestCase):
     def row(self, **extra):

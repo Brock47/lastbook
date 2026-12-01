@@ -58,6 +58,18 @@ def run_one(command, out_log, timeout):
             raise
 
 
+def keep_retryable(out, code):
+    """bench_one.py says 'finished' before it shuts the model down. A run that then fails or hangs would be skipped
+    next time, so take the mark away and keep what was measured, with how the run ended."""
+    try:
+        record = json.loads(out.read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return      # nothing that would be read as finished
+    record.pop('finished', None)
+    record['exit'] = code
+    out.write_text(json.dumps(record, indent=1, ensure_ascii=False), encoding='utf-8')
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument('--checkout', required=True)
@@ -103,6 +115,8 @@ def main():
                                       '--model', model, '--cap', cap, '--limits', lim, '--expect-commit', commit,
                                       '--out', str(out)], out.with_suffix('.log'), TIMEOUT[lim])
                 say(f'end {name}: exit {code} after {time.monotonic() - t:.0f} s')
+                if code != 0:
+                    keep_retryable(out, code)
                 if left:      # a model still loaded would skew every later figure
                     say('stopping: may still be running: ' + ', '.join(left))
                     log.close()
