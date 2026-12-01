@@ -53,6 +53,7 @@ def main():
                     say(f'skip {name}: already finished')
                     continue
                 results.mkdir(parents=True, exist_ok=True)
+                out.unlink(missing_ok=True)      # so that what is there afterwards is from this attempt
                 say(f'start {name}')
                 t = time.monotonic()
                 outcome = run_one([sys.executable, '-B', str(HERE / 'bench_one.py'), '--checkout', str(folder), '--data', data,
@@ -60,7 +61,7 @@ def main():
                                    '--out', str(out)], out.with_suffix('.log'), TIMEOUT[lim])
                 say(f'end {name}: {outcome.describe()} after {time.monotonic() - t:.0f} s')
                 if not outcome.finished:
-                    mark_incomplete(out, outcome)
+                    mark_incomplete(out, outcome, {'checkout_commit': commit, 'model': model, 'cap': cap, 'limits': lim})
                 if outcome.must_stop:
                     if outcome.leftover.dirty:
                         say('stopping: may still be running: ' + ', '.join(str(i) for i in outcome.leftover.issues))

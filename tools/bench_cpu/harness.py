@@ -16,8 +16,6 @@ import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
 
-import psutil
-
 KILL_WAIT = 10.0     # seconds to wait for a process we asked to stop before reporting it left running
 
 
@@ -33,8 +31,8 @@ class Issue:
 
 @dataclass
 class Cleanup:
-    """What kill_tree() did. 'issues' is empty when every process the run owned is gone; otherwise
-    each entry names a process that may still be running."""
+    """What kill_tree() did. 'issues' is empty when every process the run owned was seen to stop;
+    otherwise each entry names a process that, or whose children, may still be running."""
     issues: list = field(default_factory=list)
 
     @property
@@ -76,23 +74,27 @@ def kill_tree(child):
     The tree is read before anything is killed, so a runner the benchmark started is stopped even
     if it was reparented meanwhile, while a runner someone else started from the same checkout is
     not touched. The benchmark itself is always stopped and reaped, even when its children cannot
-    be listed. Returns a Cleanup."""
-    issues = []
+    be listed. A benchmark that exited before its tree could be listed counts as that too: what it
+    started may live on. Returns a Cleanup."""
+    import psutil       # here, so that summarize.py, which imports this module, does not need it
+    issues, killed = [], []
     try:
         below = psutil.Process(child.pid).children(recursive=True)
-    except psutil.NoSuchProcess:
-        return Cleanup()                        # already gone: nothing the run owned is left
     except psutil.Error as e:
         issues.append(Issue(child.pid, f'could not list what it started: {e}'))
         below = []
     for p in below:
         try:
             p.kill()
+            killed.append(p)
         except psutil.NoSuchProcess:
             pass
         except psutil.Error as e:
             issues.append(Issue(p.pid, str(e)))
     _stop_parent(child, issues)
+    # after the parent: elsewhere than Windows a killed child stays listed until its parent is gone
+    _, alive = psutil.wait_procs(killed, timeout=KILL_WAIT)
+    issues.extend(Issue(p.pid, 'still running after kill') for p in alive)
     return Cleanup(issues)
 
 
@@ -164,13 +166,17 @@ def outcome_note(record):
     return '; '.join(parts)
 
 
-def mark_incomplete(path, outcome):
+def mark_incomplete(path, outcome, case):
     """bench_one writes 'finished' before it stops the model, so a run that then fails or hangs
     would be skipped next time. Record how it ended, keep the measured turns for the summary, and
-    take 'finished' away so the next start runs the case again."""
+    take 'finished' away so the next start runs the case again. A run that wrote no result gets one
+    made from case (commit, model, cap, limits), so the summary still shows it. A result that cannot
+    be read is left as it is: the summary names it."""
     record = read_result(path)
     if record is None:
-        return
+        if path.exists():
+            return
+        record = dict(case, turns=[])
     record.pop('finished', None)
     if outcome.timed_out:
         record['timeout'] = True

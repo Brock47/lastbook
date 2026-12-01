@@ -12,14 +12,14 @@ for f in sorted(HERE.glob('results/*/*.json')):
     if f.name.endswith('.state.json'):
         continue
     r = read_result(f)
-    if r is None:
+    if r is None:      # a half-written file, say: name it, so the run does not just vanish from the table
+        rows.append(f"| {f.parent.name} | {f.stem} | | | UNREADABLE RESULT: {f.name} | | | | | | | | | | | |")
         continue
     model = r['model'].split('-it')[0].replace('gemma-4-', '')
     cores = '8 (8 thr)' if r['cap'] == 'full' else '4 (4 thr)'
     if r.get('error') or not r.get('turns'):
         rows.append(f"| {f.parent.name} | {model} | {cores} | {r['limits']} | — | — | {r.get('error', 'no turns')} | | | | | | | | | |")
-        continue
-    for t in r['turns']:
+    for t in [] if r.get('error') else r.get('turns') or []:
         n_prompt, prompt_ms, gen_ms, n_gen = (sum(x.get(k) or 0 for x in t['rounds'])
                                               for k in ('n_prompt', 'prompt_ms', 'gen_ms', 'n_gen'))
         end = t.get('ended_with') or {}

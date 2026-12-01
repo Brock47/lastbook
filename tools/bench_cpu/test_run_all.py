@@ -56,16 +56,24 @@ def make_psutil(table):
         if pid not in table:
             raise Gone(pid)
         return table[pid]
-    return mock.Mock(NoSuchProcess=Gone, Error=Error, Process=process)
+
+    def wait_procs(procs, timeout=None):
+        alive = [p for p in procs if isinstance(p, Surviving)]
+        return [p for p in procs if p not in alive], alive
+    return mock.Mock(NoSuchProcess=Gone, Error=Error, Process=process, wait_procs=wait_procs)
+
+
+class Surviving(Process):
+    """Takes the kill without complaint and stays."""
 
 
 class Cleanup(unittest.TestCase):
-    def test_an_already_exited_benchmark_needs_no_cleanup(self):
+    def test_a_benchmark_gone_before_its_tree_is_listed_is_not_called_clean(self):
         child = mock.Mock(pid=1)
-        with mock.patch.object(harness, 'psutil', make_psutil({9: Process(9)})):
+        with mock.patch.dict(sys.modules, psutil=make_psutil({9: Process(9)})):
             cleanup = harness.kill_tree(child)
-        self.assertEqual(cleanup.issues, [])
-        child.kill.assert_not_called()
+        self.assertTrue(cleanup.dirty)
+        child.wait.assert_called_once()      # reaped all the same
 
 
 class Timeout(unittest.TestCase):
@@ -74,7 +82,7 @@ class Timeout(unittest.TestCase):
         child = mock.Mock(pid=bench.pid)
         child.wait.side_effect = [subprocess.TimeoutExpired('bench', 1), 0]
         with tempfile.TemporaryDirectory() as d, \
-                mock.patch.object(harness, 'psutil', make_psutil(table)), \
+                mock.patch.dict(sys.modules, psutil=make_psutil(table)), \
                 mock.patch.object(harness.subprocess, 'Popen', return_value=child):
             return harness.run_one(['bench'], Path(d) / 'run.log', 1), child
 
@@ -96,6 +104,12 @@ class Timeout(unittest.TestCase):
         self.assertTrue(outcome.timed_out)
         self.assertEqual([str(i) for i in outcome.leftover.issues], ['2: refuses to stop'])
         self.assertFalse(other.killed)
+        self.assert_benchmark_stopped(child)
+
+    def test_a_child_that_outlives_the_kill_is_reported(self):
+        runner, other = Surviving(2), Process(9)
+        outcome, child = self._run(Process(1, [runner]), runner, other)
+        self.assertEqual([str(i) for i in outcome.leftover.issues], ['2: still running after kill'])
         self.assert_benchmark_stopped(child)
 
     def test_the_benchmark_is_stopped_when_its_children_cannot_be_listed(self):
@@ -180,8 +194,26 @@ class Matrix(unittest.TestCase):
                 self.assertIn(first, started[before:])
 
 
+    def test_a_run_that_wrote_no_result_still_gets_one_for_the_summary(self):
+        with tempfile.TemporaryDirectory() as d, \
+                mock.patch.object(sys, 'argv', ['run_all.py', '--checkout', d, '--data', d]), \
+                mock.patch.object(run_all, 'HERE', Path(d)), \
+                mock.patch.object(run_all.checkout, 'commit', return_value='abc'), \
+                mock.patch.object(run_all.time, 'sleep'), \
+                mock.patch('builtins.print'), \
+                mock.patch.object(run_all, 'run_one', return_value=harness.Outcome(exit_code=1)):
+            stale = Path(d) / 'results' / 'abc' / '26b-a4b-full-default.json'
+            stale.parent.mkdir(parents=True)
+            stale.write_text(json.dumps({'checkout_commit': 'abc', 'turns': [1], 'timeout': True}), encoding='utf-8')
+            with self.assertRaises(SystemExit):
+                run_all.main()
+            kept = [json.loads(f.read_text(encoding='utf-8')) for f in stale.parent.glob('*.json')]
+        self.assertEqual(kept, [{'checkout_commit': 'abc', 'model': 'gemma-4-26B-A4B-it-UD-Q4_K_M.gguf', 'cap': 'full',
+                                 'limits': 'default', 'turns': [], 'exit': 1}])
+
+
 class Summary(unittest.TestCase):
-    def _lines(self, **extra):
+    def _lines(self, text=None, **extra):
         turn = {'label': 'short', 'total_s': 1, 'rounds': [], 'runner_pid_before': None, 'runner_pid_after': None,
                 'stop_to_end_s': None, 'runner_peak_rss_gb': 1, 'min_available_gb': 0.3}
         result = {'model': 'x-it.gguf', 'cap': 'full', 'limits': 'default', 'turns': [turn], **extra}
@@ -190,7 +222,7 @@ class Summary(unittest.TestCase):
             script.write_bytes((Path(__file__).resolve().parent / 'summarize.py').read_bytes())
             out = Path(d) / 'results' / 'abc' / 'x.json'
             out.parent.mkdir(parents=True)
-            out.write_text(json.dumps(result), encoding='utf-8')
+            out.write_text(json.dumps(result) if text is None else text, encoding='utf-8')
             printed = io.TextIOWrapper(io.BytesIO(), encoding='utf-8')
             with mock.patch.object(sys, 'stdout', printed):
                 runpy.run_path(str(script))
@@ -213,6 +245,21 @@ class Summary(unittest.TestCase):
         lines = self._lines(timeout=True, left=['2: refuses to stop'])
         self.assertTrue(any('NOT FINISHED: timed out; left: 2: refuses to stop' in line for line in lines))
         self.assertTrue(any('| short | 1 |' in line for line in lines))
+
+    def test_a_run_that_measured_no_turn_still_shows_how_it_ended(self):
+        lines = self._lines(turns=[], timeout=True, left=['2: refuses to stop'], memory_abort=True)
+        self.assertTrue(any('NOT FINISHED: timed out; left: 2: refuses to stop' in line for line in lines))
+        self.assertTrue(any('MEMORY ABORT' in line for line in lines))
+        lines = self._lines(turns=[], error='local AI not available after discover', exit=2)
+        self.assertTrue(any('NOT FINISHED: exit 2' in line for line in lines))
+
+    def test_an_unreadable_result_is_named(self):
+        lines = self._lines(text='{"model": "x')
+        self.assertTrue(any('UNREADABLE RESULT: x.json' in line for line in lines))
+
+    def test_every_row_has_the_header_columns(self):
+        for lines in (self._lines(text='{'), self._lines(turns=[], exit=1, memory_abort=True), self._lines()):
+            self.assertEqual({line.count('|') for line in lines}, {17})
 
     def test_a_clean_older_result_has_no_unfinished_note(self):
         self.assertFalse(any('NOT FINISHED' in line for line in self._lines(finished='now')))
