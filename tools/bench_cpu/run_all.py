@@ -5,69 +5,16 @@ Without --model, only the model the app ships. Writes results/<commit of the che
 and skips a run whose result file says it finished, so it can be started again after a stop.
 """
 import argparse
-import json
 import os
-import subprocess
 import sys
 import time
 from pathlib import Path
 
 import checkout
+from harness import is_complete, mark_incomplete, read_result, run_one
 
 HERE = Path(__file__).resolve().parent
 TIMEOUT = {'default': 60 * 60, 'open': 3 * 60 * 60}     # a run that hangs past this is killed and recorded
-
-
-def kill_tree(child):
-    """Stops one benchmark process and what it started (its runner), and nothing else. Returns what may still be
-    running, as 'pid: reason' strings. The benchmark itself is stopped even when its children cannot be listed."""
-    import psutil
-    left = []
-    try:
-        below = psutil.Process(child.pid).children(recursive=True)      # listed before anything is killed
-    except psutil.Error as e:
-        below = []
-        left.append(f'{child.pid}: could not list what it started: {e}')
-    for p in below:
-        try:
-            p.kill()
-        except psutil.NoSuchProcess:
-            pass
-        except psutil.Error as e:
-            left.append(f'{p.pid}: {e}')
-    try:
-        child.kill()
-        child.wait(timeout=10)
-    except (OSError, subprocess.TimeoutExpired) as e:
-        left.append(f'{child.pid}: {e}')
-    return left
-
-
-def run_one(command, out_log, timeout):
-    """(exit code or 'timeout', what may still be running) for one run."""
-    with open(out_log, 'w', encoding='utf-8') as f:
-        child = subprocess.Popen(command, stdout=f, stderr=subprocess.STDOUT, env=dict(os.environ, PYTHONUTF8='1'))
-        try:
-            return child.wait(timeout=timeout), []
-        except subprocess.TimeoutExpired:
-            return 'timeout', kill_tree(child)
-        except BaseException:      # Ctrl+C: do not leave a model loaded
-            left = kill_tree(child)
-            if left:
-                print('may still be running: ' + ', '.join(left), flush=True)
-            raise
-
-
-def keep_retryable(out, code):
-    """bench_one.py says 'finished' before it shuts the model down. A run that then fails or hangs would be skipped
-    next time, so take the mark away and keep what was measured, with how the run ended."""
-    try:
-        record = json.loads(out.read_text(encoding='utf-8'))
-    except (OSError, ValueError):
-        return      # nothing that would be read as finished
-    record.pop('finished', None)
-    record['exit'] = code
-    out.write_text(json.dumps(record, indent=1, ensure_ascii=False), encoding='utf-8')
 
 
 def main():
@@ -99,29 +46,26 @@ def main():
             for lim in ('default', 'open'):
                 out = results / f'{short}-{cap}-{lim}.json'
                 name = f'{commit}/{out.name}'
-                try:
-                    prev = json.loads(out.read_text(encoding='utf-8'))
-                    if prev.get('checkout_commit') != commit:
-                        say(f're-run {name}: result was for {prev.get("checkout_commit")!r}, not {commit}')
-                    elif prev.get('finished'):
-                        say(f'skip {name}: already finished')
-                        continue
-                except (OSError, ValueError):
-                    pass
+                prev = read_result(out)
+                if prev is not None and prev.get('checkout_commit') != commit:
+                    say(f're-run {name}: result was for {prev.get("checkout_commit")!r}, not {commit}')
+                elif is_complete(prev, commit):
+                    say(f'skip {name}: already finished')
+                    continue
                 results.mkdir(parents=True, exist_ok=True)
                 say(f'start {name}')
                 t = time.monotonic()
-                code, left = run_one([sys.executable, '-B', str(HERE / 'bench_one.py'), '--checkout', str(folder), '--data', data,
-                                      '--model', model, '--cap', cap, '--limits', lim, '--expect-commit', commit,
-                                      '--out', str(out)], out.with_suffix('.log'), TIMEOUT[lim])
-                say(f'end {name}: exit {code} after {time.monotonic() - t:.0f} s')
-                if code != 0:
-                    keep_retryable(out, code)
-                if left:      # a model still loaded would skew every later figure
-                    say('stopping: may still be running: ' + ', '.join(left))
-                    log.close()
-                    sys.exit('Check those processes are gone, then start run_all.py again.')
-                if code not in (0, 'timeout'):      # whatever broke this run would likely break the rest
+                outcome = run_one([sys.executable, '-B', str(HERE / 'bench_one.py'), '--checkout', str(folder), '--data', data,
+                                   '--model', model, '--cap', cap, '--limits', lim, '--expect-commit', commit,
+                                   '--out', str(out)], out.with_suffix('.log'), TIMEOUT[lim])
+                say(f'end {name}: {outcome.describe()} after {time.monotonic() - t:.0f} s')
+                if not outcome.finished:
+                    mark_incomplete(out, outcome)
+                if outcome.must_stop:
+                    if outcome.leftover.dirty:
+                        say('stopping: may still be running: ' + ', '.join(str(i) for i in outcome.leftover.issues))
+                        log.close()
+                        sys.exit('Check those processes are gone, then start run_all.py again.')
                     say('stopping: that run failed')
                     log.close()
                     sys.exit(f'Read {out.with_suffix(".log")}, fix the cause, then start run_all.py again.')

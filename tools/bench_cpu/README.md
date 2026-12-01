@@ -10,9 +10,10 @@ not use it.
 | --- | --- |
 | `bench_one.py` | one process: one model, one core cap, one set of limits; writes every event and timing to JSON |
 | `run_all.py` | the four runs (two core caps, two sets of limits) for each model, one after another |
-| `summarize.py` | `results/<commit>/*.json` to one Markdown table |
+| `summarize.py` | `results/<commit>/*.json` to one Markdown table, marking runs that did not finish |
 | `checkout.py` | reads the measured checkout's commit |
-| `test_run_all.py` | timeout cleanup, when the runs stop, the memory abort wording (stand-ins; `python -B -m unittest discover -s tools/bench_cpu`) |
+| `harness.py` | owns a run's process tree, what a finished run is, and how a run ended; used by `run_all.py` and `summarize.py` |
+| `test_run_all.py` | process-tree cleanup, when the runs stop, and the summary's finished/memory-abort wording (stand-ins; `python -B -m unittest discover -s tools/bench_cpu`) |
 | `test_models-1.1.20.patch`, `test_models-547.patch` | test-only change to `llm_local.py`; never to be merged |
 | `results-2026-11-29.md` | the full table from the #547 run below |
 | `results-2026-11-29-26b.md` | shipped 26B on #547 and 1.1.20, all turns finished |
@@ -38,6 +39,7 @@ not use it.
    and nothing else. If any of them may still be running, no further run starts: check they are gone, then start it again.
    A run that exits with an error also stops the rest.
    A run that exits with an error or times out is never marked finished, so the next start runs it again.
+   The summary keeps the measured turns and adds a `NOT FINISHED` row for a run that failed or timed out.
 
 Core caps (written for an 8-core, 16-thread CPU): `full` is every core with 8 threads, `half` is the first 8 logical
 CPUs (4 cores) with 4 threads.

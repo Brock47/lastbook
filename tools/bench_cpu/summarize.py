@@ -1,7 +1,8 @@
 """Turns results/<commit>/*.json into one Markdown table: python -B summarize.py > SUMMARY.md"""
-import json
 import sys
 from pathlib import Path
+
+from harness import outcome_note, read_result
 
 sys.stdout.reconfigure(encoding='utf-8')     # the table has non-ASCII marks; a redirect on Windows would use cp1252
 HERE = Path(__file__).resolve().parent
@@ -10,7 +11,9 @@ rows = ['| commit | model | cores | limits | turn | total s | ended | prompt tok
 for f in sorted(HERE.glob('results/*/*.json')):
     if f.name.endswith('.state.json'):
         continue
-    r = json.loads(f.read_text(encoding='utf-8'))
+    r = read_result(f)
+    if r is None:
+        continue
     model = r['model'].split('-it')[0].replace('gemma-4-', '')
     cores = '8 (8 thr)' if r['cap'] == 'full' else '4 (4 thr)'
     if r.get('error') or not r.get('turns'):
@@ -33,4 +36,7 @@ for f in sorted(HERE.glob('results/*/*.json')):
                     f"{t['runner_peak_rss_gb']} | {t['min_available_gb']} | {t.get('commit_peak_pct', '')} |")
     if r.get('memory_abort'):
         rows.append(f"| {f.parent.name} | {model} | {cores} | {r['limits']} | MEMORY ABORT: runner killed, {r.get('memory_abort_reason') or 'memory guard'} | | | | | | | | | | | |")
+    note = outcome_note(r)
+    if note:
+        rows.append(f"| {f.parent.name} | {model} | {cores} | {r['limits']} | NOT FINISHED: {note} | | | | | | | | | | | |")
 print('\n'.join(rows))
