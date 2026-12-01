@@ -142,10 +142,9 @@ def write_result(path, record):
 
 
 def is_clean(record):
-    """A result that finished and was not later marked failed, timed out, or left running."""
-    return (record is not None
-            and record.get('finished') is not None
-            and 'exit' not in record and 'timeout' not in record and 'left' not in record)
+    """A result that finished and was not later marked failed, timed out, or left running. The same
+    rule as outcome_note(): a result is clean exactly when that has nothing to say."""
+    return record is not None and not outcome_note(record)
 
 
 def is_complete(record, commit):
@@ -154,17 +153,20 @@ def is_complete(record, commit):
 
 
 def outcome_note(record):
-    """How a run ended, or '' when nothing in the record says it failed or timed out. Older results
-    without the marker fields read as clean."""
+    """Why a run did not finish, or '' when it did: it timed out, exited with an error, left a process
+    running, or never wrote 'finished' (interrupted: its turns so far were saved as they ended). An
+    older result that has 'finished' and none of the markers reads as finished."""
     if record is None:
         return ''
     parts = []
-    if record.get('timeout') or record.get('exit') == 'timeout':
+    if 'timeout' in record or record.get('exit') == 'timeout':
         parts.append('timed out')
     elif 'exit' in record:
         parts.append(f'exit {record["exit"]}')
     if record.get('left'):
         parts.append('left: ' + ', '.join(record['left']))
+    if not parts and record.get('finished') is None:
+        parts.append('interrupted: no finished marker')
     return '; '.join(parts)
 
 

@@ -40,7 +40,8 @@ not use it.
    A run that exits with an error also stops the rest.
    A run that exits with an error or times out is never marked finished, so the next start runs it again.
    The summary keeps the measured turns and adds a `NOT FINISHED` row for a run that failed or timed out, even one
-   that measured none, and names a result file it cannot read.
+   that measured none, one that was interrupted before it wrote `finished` (`interrupted: no finished marker`), and
+   names a result file it cannot read.
    Each attempt writes files of its own, named with its start time, so none is written over. The summary lists every
    attempt: a `NOT FINISHED` row, naming the file, closes the rows of one that did not finish.
 

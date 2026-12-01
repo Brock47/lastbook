@@ -197,6 +197,49 @@ class Matrix(unittest.TestCase):
                 self.assertEqual(json.loads((Path(d) / 'results' / 'abc' / first).read_text(encoding='utf-8')), expected)
 
 
+    def test_every_outcome_and_file_state_agrees_on_whether_the_case_is_run_again(self):
+        """What a run left in its result file, whatever the outcome: it is run again at the next start
+        exactly when it did not finish, and the file is never written over by that next start."""
+        files = {'finished': json.dumps({'checkout_commit': 'abc', 'turns': [1], 'finished': 'now'}),
+                 'unfinished': json.dumps({'checkout_commit': 'abc', 'turns': [1]}),
+                 'unreadable': '{"turns": [', 'none': None}
+        outcomes = (harness.Outcome(exit_code=0), harness.Outcome(exit_code=1), harness.Outcome(timed_out=True),
+                    harness.Outcome(timed_out=True, leftover=harness.Cleanup([harness.Issue(2, 'refuses to stop')])))
+        for outcome in outcomes:
+            for state, text in files.items():
+                started = []
+
+                def stand_in(command, out_log, timeout):
+                    out = Path(command[command.index('--out') + 1])
+                    started.append(out.name)
+                    out.with_suffix('.log').write_text('', encoding='utf-8')      # run_one opens it, whatever happens
+                    if len(started) == 1 and text is not None:
+                        out.write_text(text, encoding='utf-8')
+                    return outcome if len(started) == 1 else harness.Outcome(exit_code=0)
+
+                with self.subTest(outcome=outcome.describe(), file=state), tempfile.TemporaryDirectory() as d, \
+                        mock.patch.object(sys, 'argv', ['run_all.py', '--checkout', d, '--data', d]), \
+                        mock.patch.object(run_all, 'HERE', Path(d)), \
+                        mock.patch.object(run_all.checkout, 'commit', return_value='abc'), \
+                        mock.patch.object(run_all.time, 'sleep'), \
+                        mock.patch('builtins.print'), \
+                        mock.patch.object(run_all, 'run_one', side_effect=stand_in):
+                    try:
+                        run_all.main()
+                    except SystemExit:
+                        pass
+                    first = started[0]
+                    path = Path(d) / 'results' / 'abc' / first
+                    done = path.exists() and harness.is_complete(harness.read_result(path), 'abc')
+                    self.assertEqual(done, outcome.finished and state == 'finished')
+                    before = path.read_text(encoding='utf-8') if path.exists() else None
+                    count = len(started)
+                    run_all.main()
+                    again = [n for n in started[count:] if n.split('_')[0] == first.split('_')[0]]
+                    self.assertEqual(bool(again), not done)
+                    self.assertNotIn(first, again)
+                    self.assertEqual(path.read_text(encoding='utf-8') if path.exists() else None, before)
+
     def test_a_run_that_wrote_no_result_still_gets_one_for_the_summary(self):
         with tempfile.TemporaryDirectory() as d, \
                 mock.patch.object(sys, 'argv', ['run_all.py', '--checkout', d, '--data', d]), \
@@ -283,6 +326,21 @@ class Summary(unittest.TestCase):
     def test_every_row_has_the_header_columns(self):
         for lines in (self._lines(text='{'), self._lines(turns=[], exit=1, memory_abort=True), self._lines()):
             self.assertEqual({line.count('|') for line in lines}, {17})
+
+    def test_an_interrupted_run_is_shown_as_unfinished_with_its_saved_turns(self):
+        lines = self._lines()      # turns saved, and neither 'finished' nor an exit reason written
+        self.assertTrue(any('NOT FINISHED: interrupted: no finished marker' in line for line in lines))
+        self.assertTrue(any('| short | 1 |' in line for line in lines))
+
+    def test_a_run_is_shown_as_unfinished_exactly_when_run_all_would_run_it_again(self):
+        for finished in (None, 'now'):
+            for marks in ({}, {'exit': 1}, {'timeout': True}, {'timeout': True, 'left': ['2: refuses to stop']}):
+                for turns in (None, []):
+                    extra = {**marks, **({'finished': finished} if finished else {}), **({} if turns is None else {'turns': turns})}
+                    with self.subTest(**{k: str(v) for k, v in extra.items()}):
+                        shown = any('NOT FINISHED' in line for line in self._lines(**extra))
+                        record = {'checkout_commit': 'abc', 'turns': [1] if turns is None else turns, **extra}
+                        self.assertEqual(shown, not harness.is_complete(record, 'abc'))
 
     def test_a_clean_older_result_has_no_unfinished_note(self):
         self.assertFalse(any('NOT FINISHED' in line for line in self._lines(finished='now')))
