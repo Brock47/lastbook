@@ -38,5 +38,5 @@ for f in sorted(HERE.glob('results/*/*.json')):
         rows.append(f"| {f.parent.name} | {model} | {cores} | {r['limits']} | MEMORY ABORT: runner killed, {r.get('memory_abort_reason') or 'memory guard'} | | | | | | | | | | | |")
     note = outcome_note(r)
     if note:
-        rows.append(f"| {f.parent.name} | {model} | {cores} | {r['limits']} | NOT FINISHED: {note} | | | | | | | | | | | |")
+        rows.append(f"| {f.parent.name} | {model} | {cores} | {r['limits']} | NOT FINISHED: {note} ({f.name}) | | | | | | | | | | | |")
 print('\n'.join(rows))

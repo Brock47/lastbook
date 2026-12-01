@@ -164,7 +164,7 @@ class Matrix(unittest.TestCase):
             def stand_in(command, out_log, timeout):
                 out = Path(command[command.index('--out') + 1])
                 started.append(out.name)
-                if len(started) > 1 and out.name != started[0]:
+                if len(started) > 1 and out.name.split('_')[0] != started[0].split('_')[0]:
                     return harness.Outcome(exit_code=0)
                 out.write_text(json.dumps({'checkout_commit': 'abc', 'turns': [1], 'finished': 'now'}), encoding='utf-8')
                 return outcome if len(started) == 1 else harness.Outcome(exit_code=0)
@@ -191,7 +191,10 @@ class Matrix(unittest.TestCase):
                 self.assertEqual(kept, expected)
                 first, before = started[0], len(started)
                 run_all.main()
-                self.assertIn(first, started[before:])
+                again = [n for n in started[before:] if n.split('_')[0] == first.split('_')[0]]
+                self.assertTrue(again)
+                self.assertNotIn(first, again)      # a file of its own
+                self.assertEqual(json.loads((Path(d) / 'results' / 'abc' / first).read_text(encoding='utf-8')), expected)
 
 
     def test_a_run_that_wrote_no_result_still_gets_one_for_the_summary(self):
@@ -202,14 +205,29 @@ class Matrix(unittest.TestCase):
                 mock.patch.object(run_all.time, 'sleep'), \
                 mock.patch('builtins.print'), \
                 mock.patch.object(run_all, 'run_one', return_value=harness.Outcome(exit_code=1)):
-            stale = Path(d) / 'results' / 'abc' / '26b-a4b-full-default.json'
-            stale.parent.mkdir(parents=True)
-            stale.write_text(json.dumps({'checkout_commit': 'abc', 'turns': [1], 'timeout': True}), encoding='utf-8')
+            earlier = Path(d) / 'results' / 'abc' / '26b-a4b-full-default.json'
+            earlier.parent.mkdir(parents=True)
+            earlier.write_text(json.dumps({'checkout_commit': 'abc', 'turns': [1], 'timeout': True}), encoding='utf-8')
+            before = earlier.read_text(encoding='utf-8')
             with self.assertRaises(SystemExit):
                 run_all.main()
-            kept = [json.loads(f.read_text(encoding='utf-8')) for f in stale.parent.glob('*.json')]
-        self.assertEqual(kept, [{'checkout_commit': 'abc', 'model': 'gemma-4-26B-A4B-it-UD-Q4_K_M.gguf', 'cap': 'full',
-                                 'limits': 'default', 'turns': [], 'exit': 1}])
+            self.assertEqual(earlier.read_text(encoding='utf-8'), before)
+            new = [json.loads(f.read_text(encoding='utf-8')) for f in earlier.parent.glob('*_*.json')]
+        self.assertEqual(new, [{'checkout_commit': 'abc', 'model': 'gemma-4-26B-A4B-it-UD-Q4_K_M.gguf', 'cap': 'full',
+                                'limits': 'default', 'turns': [], 'exit': 1}])
+
+    def test_a_finished_case_is_skipped_under_either_name_and_no_name_is_used_twice(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(run_all.time, 'strftime', return_value='T'):
+            results = Path(d)
+            self.assertEqual(run_all.new_result(results, 'c').name, 'c_T.json')
+            (results / 'c_T.log').write_text('', encoding='utf-8')
+            self.assertEqual(run_all.new_result(results, 'c').name, 'c_T-2.json')
+            record = json.dumps({'checkout_commit': 'abc', 'finished': 'now'})
+            for name in ('c.json', 'c_T.json'):
+                self.assertIsNone(run_all.finished_result(results, 'c', 'abc'))
+                (results / name).write_text(record, encoding='utf-8')
+                self.assertEqual(run_all.finished_result(results, 'c', 'abc').name, name)
+                (results / name).unlink()
 
 
 class Summary(unittest.TestCase):

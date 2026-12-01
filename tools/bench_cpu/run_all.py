@@ -1,8 +1,9 @@
 """Every model x core cap x limits, one process each.
 
   python -B run_all.py --checkout ../lastbook-547 --data /path/to/LastbookData [--model FILE.gguf ...]
-Without --model, only the model the app ships. Writes results/<commit of the checkout>/ and run_all.log beside this file,
-and skips a run whose result file says it finished, so it can be started again after a stop.
+Without --model, only the model the app ships. Writes results/<commit of the checkout>/ and run_all.log beside this file.
+Each attempt gets files of its own, named with its start time. A case with a finished result is skipped, so the runs can
+be started again after a stop.
 """
 import argparse
 import os
@@ -11,10 +12,27 @@ import time
 from pathlib import Path
 
 import checkout
-from harness import is_complete, mark_incomplete, read_result, run_one
+from harness import is_complete, mark_incomplete, read_result, run_one      # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 TIMEOUT = {'default': 60 * 60, 'open': 3 * 60 * 60}     # a run that hangs past this is killed and recorded
+
+
+def finished_result(results, case, commit):
+    """A finished result of this case, or None. Also looks at the names without a time, from earlier versions."""
+    for f in [results / f'{case}.json', *sorted(results.glob(f'{case}_*.json'))]:
+        if not f.name.endswith('.state.json') and is_complete(read_result(f), commit):
+            return f
+
+
+def new_result(results, case):
+    """A name no earlier attempt has used, so that none is ever written over."""
+    stem = f'{case}_{time.strftime("%Y%m%d-%H%M%S")}'
+    out, n = results / f'{stem}.json', 1
+    while out.exists() or out.with_suffix('.log').exists():
+        n += 1
+        out = results / f'{stem}-{n}.json'
+    return out
 
 
 def main():
@@ -44,16 +62,14 @@ def main():
         short = model.split('-it')[0].replace('gemma-4-', '').lower()
         for cap in ('full', 'half'):
             for lim in ('default', 'open'):
-                out = results / f'{short}-{cap}-{lim}.json'
-                name = f'{commit}/{out.name}'
-                prev = read_result(out)
-                if prev is not None and prev.get('checkout_commit') != commit:
-                    say(f're-run {name}: result was for {prev.get("checkout_commit")!r}, not {commit}')
-                elif is_complete(prev, commit):
-                    say(f'skip {name}: already finished')
+                case = f'{short}-{cap}-{lim}'
+                done = finished_result(results, case, commit)
+                if done:
+                    say(f'skip {commit}/{case}: already finished ({done.name})')
                     continue
                 results.mkdir(parents=True, exist_ok=True)
-                out.unlink(missing_ok=True)      # so that what is there afterwards is from this attempt
+                out = new_result(results, case)
+                name = f'{commit}/{out.name}'
                 say(f'start {name}')
                 t = time.monotonic()
                 outcome = run_one([sys.executable, '-B', str(HERE / 'bench_one.py'), '--checkout', str(folder), '--data', data,
