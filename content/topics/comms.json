@@ -128,8 +128,8 @@
   },
   {
    "id": "frequencies",
-   "label": "Amateur radio use?",
-   "hint": "Ham, GMRS, FRS, CB",
+   "label": "NOAA weather, GMRS, FRS, CB, and ham privileges?",
+   "hint": "What each radio type allows, side by side",
    "read": [
     {
      "doc": "ham-reference-50110f1fd49f96af",
