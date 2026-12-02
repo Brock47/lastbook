@@ -112,7 +112,7 @@
   {
    "id": "engine",
    "label": "My mower, tiller or generator won't start",
-   "hint": "Small gasoline engines",
+   "hint": "Small gasoline engines, generators",
    "read": [
     {
      "doc": "equipment-be25c3a8d8c92c7d",

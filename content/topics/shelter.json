@@ -154,7 +154,7 @@
   {
    "id": "co",
    "label": "Using a generator, heater, grill or stove for power or heat",
-   "hint": "Power outage, space heater, kerosene or paraffin heater, camp stove, headache or dizziness indoors, carbon monoxide",
+   "hint": "Power outage, space heater, kerosene or paraffin heater, camp stove, generators, headache or dizziness indoors, carbon monoxide",
    "read": [
     {
      "doc": "18bf4604bf28c4",

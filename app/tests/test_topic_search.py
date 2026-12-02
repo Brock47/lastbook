@@ -143,7 +143,8 @@ ALREADY_COVERED = {
     'bruise': ['hurt', 'bone'], 'sling': ['hurt', 'bone'], 'stretcher': ['hurt', 'nohelp'], 'stinger': ['hurt', 'sting'],
     'graze': ['hurt', 'closing'], 'spoilage': ['preserve', 'jarcheck'], 'distillation': ['water', 'chemical'],
     'honing': ['repair', 'dull'],
-    'fermentation': ['preserve', None], 'kombucha': ['preserve', None], 'radiological': ['disaster', None],
+    'fermentation': ['preserve', 'nopower'],   # was ['preserve', None] until the plural fix below
+    'kombucha': ['preserve', None], 'radiological': ['disaster', None],
 }
 # An emergency that happens to mention a new word still opens the urgent choice first, not the routine one the word was added to.
 URGENT_FIRST = {
@@ -530,6 +531,24 @@ NOT_LANDSLIDE = ['bulging can', 'bulging cans', 'can is bulging', 'bulging disc'
                  'cracks in the wall', 'cracked wall', 'cracks', 'cracks in the foundation']
 TOPS = sorted({*TOPS, *BULGING, *NOT_LANDSLIDE})
 
+# A plural reached the guide and then no choice, because a search word has to START a hay word: "generator" is in
+# three choices' labels, but "generators" starts none of them, so the plural lost all three. Same for "seeds"
+# against "seed" and, one letter further out, "fermentation" against the hint's "fermenting" and "distilling"
+# against "distillation". Each plural is in the hint of every choice its singular already reaches, so the two
+# forms answer alike -- for "generators" that is the carbon monoxide choice as well as the two about running one.
+PLURALS_REACH_THEIR_CHOICE = {
+    'generators': ['power', 'generator'], 'generator': ['power', 'generator'],
+    'seeds': ['grow', 'save-seed'], 'seed': ['grow', 'save-seed'],
+    'save seeds': ['grow', 'save-seed'], 'saving seeds': ['grow', 'save-seed'],
+    'fermentation': ['preserve', 'nopower'], 'fermenting': ['preserve', 'nopower'],
+    'distilling': ['water', 'chemical'], 'distillation': ['water', 'chemical'],
+    'generators indoors': ['shelter', 'co'],
+}
+# The plural must reach every choice the singular does, not just the best-scoring one. "generator" offers all
+# three; so must "generators", or someone asking about two of them loses the carbon monoxide page.
+GENERATORS_REACH_ALL_THREE = ['generators', 'two generators']
+TOPS = sorted({*TOPS, *PLURALS_REACH_THEIR_CHOICE, *GENERATORS_REACH_ALL_THREE})
+
 # A poisoning is usually told as drinking something, not swallowing it, and the question that follows is whether to
 # make the person vomit. The poison choice's own readings answer both ("Do not induce vomiting or give milk, water
 # or charcoal"), but on 51658f5 no guide held "drank", so a child drinking fuel reached the small-engine guide,
@@ -883,6 +902,17 @@ class TopicSearch(unittest.TestCase):
             for q in DRANK_NOT_POISON:
                 with self.subTest(q=q, segmenter=r['segmenter']):
                     self.assertNotIn(['hurt', 'poison'], top[q])
+
+    def test_a_plural_reaches_the_same_choices_as_its_singular(self):
+        for r in self.modes:
+            top = dict(zip(TOPS, (ok(e) for e in r['tops'])))
+            for q, first in PLURALS_REACH_THEIR_CHOICE.items():
+                with self.subTest(q=q, segmenter=r['segmenter']):
+                    self.assertEqual(top[q][:1], [first])   # an empty result fails, not errors
+            for q in GENERATORS_REACH_ALL_THREE:
+                with self.subTest(q=q, segmenter=r['segmenter']):
+                    for want in (['power', 'generator'], ['repair', 'engine'], ['shelter', 'co']):
+                        self.assertIn(want, top[q])
 
     def test_avalanche_landslide_and_volcano(self):
         for r in self.modes:

@@ -135,7 +135,7 @@
   {
    "id": "save-seed",
    "label": "I want to save my own seed",
-   "hint": "Heirloom, open-pollinated or hybrid (F1)?",
+   "hint": "Heirloom, open-pollinated or hybrid (F1)?, seeds",
    "read": [
     {
      "doc": "coastal-growing-740c0243d587fcafebe3",
