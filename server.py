@@ -1428,16 +1428,18 @@ def places(q, limit=20, near=None):
     words = re.findall(r'\w+', NOTFALLTREFFPUNKT.sub('notfalltreffpunkt', q))
     if not words:
         return []
+    assembly_lookup = 'notfalltreffpunkt' in words
+    # Keep both the assembly term and any qualifier. A partial match can pan to the wrong place.
+    word_groups = (words,) if assembly_lookup else word_sets(words)
     rows = []
     full = False
     db = sqlite3.connect(ro_uri(PLACEDB), uri=True)
     try:  # closed here, so the file can be removed or replaced afterwards (Windows refuses while it is open)
-        for ws in word_sets(words):
+        for ws in word_groups:
             if full and len(ws) < len(words):
                 break  # every word matched somewhere: no need to loosen
             if not ws:
                 continue
-            # Treat the compound as one term so the fallback never drops half of it.
             match = ' AND '.join('("notfalltreffpunkt"* OR "notfall treffpunkt"*)' if w == 'notfalltreffpunkt'
                                  else f'"{w}"*' for w in ws)
             rows += db.execute('SELECT p.name,p.kind,p.detail,p.lat,p.lon,p.rank,p.source FROM place_fts f JOIN place p ON p.id=f.rowid '
@@ -1479,7 +1481,7 @@ def places(q, limit=20, near=None):
                     'onMap': bool(pack_info()) or 32.5 < lat < 35.9 and -121.4 < lon < -114.1})
         if len(out) >= limit:
             break
-    water = water_places(q, near=near)
+    water = [] if assembly_lookup else water_places(q, near=near)
     if water:  # a query that names a water word puts lakes and dams first; otherwise towns lead
         out = (water + out) if set(w.lower() for w in re.findall(r'\w+', q)) & WATER_WORDS else (out[:8] + water + out[8:])
     return out[:limit + len(water)]
