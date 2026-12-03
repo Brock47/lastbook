@@ -722,6 +722,46 @@ class SharedStartup(_WaitHarness):
         self.assertEqual(len(self.launched), 2)
         self.assertEqual(len(self._cpus()), 1)
 
+    def test_off_then_on_before_the_next_poll_keeps_the_old_question_stopped(self):
+        """The first question is waiting. Off, then On, then a newer question starts a runner, all before the old wait
+        polls again. The old question ends, as it does on main, and does not join that runner. The newer one runs."""
+        lanes, seen = {}, {}
+
+        def sleep(_s):
+            lane = lanes[threading.current_thread()]
+            if seen.get('old') is lane and lane._next:
+                raise AssertionError('the old question waited on the newer runner')
+            lane.park()
+
+        with self.running([self.child([], 0, close=False), self.child([], 0, close=False)], sleep):
+            old = seen['old'] = self._ask(lanes)
+            old.until(0)
+            self.assertEqual(len(self.launched), 1)
+            self.local.set_enabled(False)
+            with mock.patch.object(self.local, 'discover', lambda: None):
+                self.local.set_enabled(True)
+            with self.local.lock:
+                self.local.state, self.local.path = 'stopped', self.model
+                self.local.fit = {'fits': True, 'n_gpu_layers': 31}
+            newer = self._ask(lanes)
+            newer.until(0)
+            self.assertEqual(len(self.launched), 2)
+            self.assertIsNotNone(self.local.proc)
+            old.open(0)
+            self._finish(old)
+            self.assertEqual(len(self.launched), 2)
+            self.assertEqual(self.local.state, 'loading')
+            with self.local.lock:
+                self.local.state = 'ready'
+            newer.open(0)
+            self._finish(newer)
+        self.assertEqual(old.why, 'The local AI start was interrupted.')
+        self.assertIsNone(newer.why)
+        self.assertEqual(len(self.launched), 2)
+        self.assertNotIn('--cpu-only', self.launched[0])
+        self.assertNotIn('--cpu-only', self.launched[1])
+        self.assertEqual(self.local.state, 'ready')
+
     def test_off_while_two_questions_wait_starts_no_processor_and_both_end(self):
         import assistant
         lanes = {}

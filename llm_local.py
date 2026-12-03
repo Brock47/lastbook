@@ -123,6 +123,7 @@ class Local:
         self.failed_loads = 0     # loads in a row that ended before the model was ready
         self.cpu_fallback = False      # a graphics load failed; this start and later ones use the processor
         self.fallback_pending = False  # the graphics program has exited and the waiter should start the processor
+        self.off_count = 0             # explicit Off. A wait that began before it does not join a later start
         self.saved = _load()
         self.runner = runner_path()
         self._started = False
@@ -283,6 +284,7 @@ class Local:
             # Recorded before this request lets the reader publish the exit. If the child has already
             # gone, this is None and fallback_pending is set, and the loop still starts the processor once.
             waiting_for = self._record_child()
+            begun = getattr(self, 'off_count', 0)
             t0 = time.time()
         while True:
             with self.lock:
@@ -291,6 +293,11 @@ class Local:
                 if not self.enabled():
                     self.fallback_pending = False
                     return 'The local AI is turned off.'
+                # Off, then On, before this wait polls: a newer question may have started another runner.
+                # This question does not join it. A question still waiting began at the same count and
+                # still shares the processor retry.
+                if getattr(self, 'off_count', 0) != begun:
+                    return self.message or 'The local AI start was interrupted.'
                 # A graphics load has just exited. Start the processor in this same wait, instead of
                 # handing the question an error and trying the graphics chip again next time.
                 # A question that was stopped does not start it, and does not take the retry away from
@@ -462,6 +469,7 @@ class Local:
             with self.lock:
                 # The graphics child may already have failed. Do not leave a processor start waiting.
                 self.fallback_pending = False
+                self.off_count = getattr(self, 'off_count', 0) + 1
                 self.state, self.message = 'off', ''
 
     def _idle_watch(self):
