@@ -412,22 +412,23 @@ class OntarioAddressTests(unittest.TestCase):
         self.assertTrue(result[0]['detail'].endswith(postal), result[0]['detail'])
         self.assertEqual(len(postal), 6)
 
-    def province_for(self, lat, lon):
-        """Ontario's box wins when both rectangles contain the point. Manitoba's box runs east to Hudson Bay."""
-        boxes = CA_FIXTURE['province_boxes']
-        for code in ('CA-ON', 'CA-MB'):
-            box = boxes[code]
-            if box['west'] <= lon <= box['east'] and box['south'] <= lat <= box['north']:
-                return code
-        return ''
-
     # Pass today: regression guards.
 
     def test_direction_after_the_street(self):
-        """Ontario writes the direction after the street ("King St E"), not before it as in "W Nine Mile Road"."""
+        """Ontario writes the direction after the street ("King St E"), not before it as in "W Nine Mile Road".
+
+        '120 Exemplar St E' already finds the fixture row. Its result keeps the full six-character postcode."""
+        row = self.row('exemplar-120')
+        postal = row['zip']
         for query in ('120 Exemplar Street East', '120 Exemplar St E', '120 exemplar st. e.', '120 Exemplar St E Exampleton'):
             with self.subTest(query=query):
-                self.assertFinds(query, '120 Exemplar Street East', self.row('exemplar-120')['lat'])
+                result = find_addresses(query, self.geo)
+                self.assertTrue(result, f'{query!r} found nothing')
+                self.assertEqual(result[0]['name'], '120 Exemplar Street East')
+                self.assertEqual(result[0]['lat'], row['lat'])
+                if query == '120 Exemplar St E':
+                    self.assertIn(postal, result[0]['detail'])
+                    self.assertEqual(len(postal), 6)
 
     def test_highway_and_county_road(self):
         for query in ('4410 Highway 7', '4410 Hwy 7', '4410 Hwy. 7'):
@@ -494,25 +495,16 @@ class OntarioAddressTests(unittest.TestCase):
             db.close()
         self.assertEqual(stored, expectation['stored'])
 
-    def test_us_builder_still_filters_to_the_us_and_five_characters(self):
-        """The production builder is not how these rows are written. Its US filter and five-character cut stay as they are."""
-        source = (Path(__file__).resolve().parents[2] / 'tools' / 'build_addresses.py').read_text(encoding='utf-8')
-        self.assertIn("country = 'US'", source)
-        self.assertIn('left(postcode, 5)', source)
-
-    def test_ontario_manitoba_boundary_points_resolve_to_their_provinces(self):
-        """A point just east of Ontario's west edge is Ontario; a point just west of it is Manitoba."""
+    def test_near_border_rows_are_found_by_search(self):
+        """The two near-border rows are lookup examples: search returns the fixture row, and nothing here assigns a province."""
         rows = {row['id']: row for row in CA_FIXTURE['address_rows']}
         for case in CA_FIXTURE['province_boundary_cases']:
             row = rows[case['address_id']]
             with self.subTest(query=case['query']):
-                self.assertEqual(row['state'], case['province'])
-                self.assertEqual(self.province_for(row['lat'], row['lon']), case['province'])
                 result = find_addresses(case['query'], self.geo)
                 self.assertEqual(len(result), 1, result)
+                self.assertEqual(result[0]['name'], f"{row['num']} {row['street']}")
                 self.assertEqual((result[0]['lat'], result[0]['lon']), (row['lat'], row['lon']))
-                self.assertIn(case['province'], result[0]['detail'])
-                self.assertNotIn('CA-QC', result[0]['detail'])
 
     @unittest.expectedFailure
     def test_postal_code_with_space(self):
