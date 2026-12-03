@@ -1349,6 +1349,7 @@ def haversine(la1, lo1, la2, lo2):
 
 
 WATER_WORDS = {'lake', 'lakes', 'reservoir', 'res', 'dam', 'pond', 'ponds'}
+NOTFALLTREFFPUNKT = re.compile(r'\bnotfall[\s\u2010-\u2015-]*treffpunkt\b', re.IGNORECASE)
 
 
 def near_bonus(near, lat, lon):
@@ -1424,7 +1425,7 @@ def places(q, limit=20, near=None):
             return found
     if not PLACEDB.exists():
         return []
-    words = re.findall(r'\w+', q)
+    words = re.findall(r'\w+', NOTFALLTREFFPUNKT.sub('notfalltreffpunkt', q))
     if not words:
         return []
     rows = []
@@ -1436,15 +1437,19 @@ def places(q, limit=20, near=None):
                 break  # every word matched somewhere: no need to loosen
             if not ws:
                 continue
+            # Treat the compound as one term so the fallback never drops half of it.
+            match = ' AND '.join('("notfalltreffpunkt"* OR "notfall treffpunkt"*)' if w == 'notfalltreffpunkt'
+                                 else f'"{w}"*' for w in ws)
             rows += db.execute('SELECT p.name,p.kind,p.detail,p.lat,p.lon,p.rank,p.source FROM place_fts f JOIN place p ON p.id=f.rowid '
                                'WHERE place_fts MATCH ? ORDER BY p.rank, bm25(place_fts) LIMIT 200',
-                               (' '.join('"%s"*' % w.replace('"', '') for w in ws),)).fetchall()
+                               (match,)).fetchall()
             if len(ws) == len(words):
                 full = bool(rows)
     finally:
         db.close()
     rows = list(dict.fromkeys(rows))
     def norm(t):
+        t = NOTFALLTREFFPUNKT.sub('notfalltreffpunkt', t)
         return ' '.join(re.sub(r'\bsaint\b', 'st', re.sub(r'[^\w ]+', ' ', t.lower())).split())
     ql = norm(q)
     nat = national_mapdb()
