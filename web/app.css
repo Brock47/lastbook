@@ -176,6 +176,7 @@ body.v-read .tabbar{display:none}
 
 main{display:block;max-width:1120px;margin:0 auto;padding:18px 16px 48px;min-height:60vh}
 main:focus{outline:none}
+main>[inert]{opacity:.6;transition:opacity 0s .3s}   /* the page being left, when the next one is slow to load */
 .loading{color:var(--ink3);padding:30px 0}
 
 /* phones: bar with name and search, tabs at the bottom, page back buttons */
@@ -747,7 +748,7 @@ body.v-ask main{padding-bottom:0}
 @media (min-width:1000px){.chat{grid-template-columns:270px minmax(0,1fr)}}
 .chat-side{display:none;flex-direction:column;gap:12px;position:sticky;top:calc(var(--bar-h) + 28px);align-self:start;max-height:calc(100vh - var(--bar-h) - 28px - 16px)}
 @media (min-width:1000px){.chat-side{display:flex}.chat-histbtn,.cs-head .iconbtn,#newChat{display:none!important}}   /* one New chat button: the one in the chats column */
-.chat-side.open{display:flex;position:fixed;inset:0;align-self:stretch;z-index:60;background:var(--bg);padding:16px;max-height:none;overflow:auto}
+@media not all and (min-width:1000px){.chat-side.open{display:flex;position:fixed;inset:0;align-self:stretch;z-index:60;background:var(--bg);padding:16px;max-height:none;overflow:auto}}   /* a cover over the chat in narrow windows only; wider, the list is a column */
 #newChat2{align-self:flex-start}
 .cs-head{display:flex;align-items:center;justify-content:space-between;font-size:18px}
 .cs-list{list-style:none;margin:0;padding:0;overflow:auto;flex:1;min-height:80px}
