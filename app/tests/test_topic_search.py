@@ -573,6 +573,8 @@ FREQ_REGRESSION = {
     'urination frequency': (),   # no match — label form-matched "frequency"; dropped poaching word from label
     'rubber band': ['hurt', None],   # not radio — bare 'band' in old label/hint/context matched incorrectly
     'drainage channel': (),          # no match — bare 'channel' in old label/hint/context matched incorrectly
+    'side effects': (),           # no match — main returns no guide for this query
+    'type': (),                   # no match — main returns no guide for this query
 }
 TOPS = sorted({*TOPS, *FREQ_REGRESSION})
 
