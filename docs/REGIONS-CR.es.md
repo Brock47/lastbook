@@ -39,7 +39,7 @@ Por qué una sola región:
 - **Tamaño.** El polígono de nivel 0 del COD-AB cubre 51 168 km² (su atributo `area_sqkm`, que incluye la Isla del Coco;
   la cifra oficial es de unos 51 100 km², conocimiento general). Es menos que West Virginia (62 756 km², conocimiento
   general), así que cabe de sobra en lo que Lastbook ya distribuye como un mapa de estado. El extracto de OSM de todo el
-  país pesa 37,4 MB, una cuarta parte de los 147 MB de Paraguay.
+  país pesa 39,2 MB, una cuarta parte de los 154 MB de Paraguay.
 - **Las provincias no son chicas, pero la gente las cruza.** La mayor, Puntarenas, tiene 11 298 km² y la menor, Heredia,
   2 664 km² (`area_sqkm` del nivel 1). La mayor parte de la población vive en el Valle Central, donde se juntan San José,
   Alajuela, Heredia y Cartago (conocimiento general; no se comparó con el censo 2022). Quien escogiera el mapa de una sola
@@ -170,7 +170,7 @@ lista Costa Rica, y su capa de lugares no da cifras por país.
 
 | Capa (archivo) | Fuente actual en EE. UU. | Propuesta para Costa Rica | Quién publica | Licencia | Marca |
 |---|---|---|---|---|---|
-| Calles, agua, tierra (mapa base) | extracto de OSM | extracto de OSM `costa-rica-latest.osm.pbf` (37,4 MB; el `.shp.zip` gratuito pesa 79 MB y el `.gpkg.zip` 81 MB), datos hasta el 17 de noviembre de 2026 21:24 UTC | colaboradores de OSM, vía Geofabrik | ODbL 1.0 | abierta |
+| Calles, agua, tierra (mapa base) | extracto de OSM | extracto de OSM `costa-rica-latest.osm.pbf` (39,2 MB; el `.shp.zip` gratuito pesa 84 MB y el `.gpkg.zip` 85 MB), datos hasta el 17 de noviembre de 2026 21:24 UTC | colaboradores de OSM, vía Geofabrik | ODbL 1.0 | abierta |
 | Puntos de interés (`poi`) | OSM | OSM (conteos abajo) | colaboradores de OSM | ODbL 1.0 | calculada |
 | Lugares (`places.sqlite`) | GNIS, gazetteers del Censo, OSM | COD-AB de OCHA niveles 1 a 3 (7 provincias, 84 cantones, 492 distritos) y sus `adminpoints`; lugares con nombre de OSM | OCHA, a partir del INEC; colaboradores de OSM | CC BY-IGO; ODbL 1.0 | registro de HDX, archivos y conteos abiertos |
 | Terreno (`terrain.sqlite`) | USGS 3DEP | Copernicus DEM GLO-30, como se propone para Guyana y Paraguay | ESA / Airbus | licencia Copernicus WorldDEM-30 | página de la colección abierta (gratis para el público general bajo la licencia Copernicus); avisos como en REGIONS.md |
@@ -344,13 +344,15 @@ corresponden a los puntos 1, 2, 4 y 3 de REGIONS.md, y el 9 a su punto 7.
 
 ## Compilación de prueba
 
-El recuadro recomendado se compiló con `tools/build_region_map.py` de #80 sin cambios (commit `a453274`), a partir del
+El recuadro recomendado se compiló con `tools/build_region_map.py` de #80 sin cambios en el commit `a453274`, a partir del
 extracto de Geofabrik de arriba. El registro completo, las sumas de verificación y las capturas están en
-[MAP-CR.md](MAP-CR.md); aquí van las cifras que importan para esta propuesta.
+[MAP-CR.md](MAP-CR.md); aquí van las cifras que importan para esta propuesta. Para reproducirla desde un clon limpio,
+están los pasos de "Build it" en MAP-CR.md, que parten de #80 en ese commit y enlazan a los pasos de vista previa que le
+corresponden. Los tamaños van en MB de 1.000.000 bytes, como en MAP-CR.md.
 
 | | |
 |---|---|
-| Fuente | `costa-rica-latest.osm.pbf`, 39.192.879 bytes, MD5 `f046e22921a2e1837a3bde4e8c00e3a0` (coincide con el de Geofabrik), datos de OSM hasta 2026-11-17T21:24:30Z |
+| Fuente | `costa-rica-latest.osm.pbf`, 39.192.879 bytes (39,2 MB), MD5 `f046e22921a2e1837a3bde4e8c00e3a0` (coincide con el de Geofabrik), datos de OSM hasta 2026-11-17T21:24:30Z |
 | Recuadro | -86,11, 7,89, -82,40, 11,37 (el recuadro continental con margen) |
 | Compilado | 18 de noviembre de 2026, Ubuntu 24.04, Python 3.12.3, pyosmium 4.3.2 |
 | Tiempo y memoria | 25 segundos, 0,78 GB de memoria residente máxima |

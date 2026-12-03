@@ -35,7 +35,7 @@ Why one region:
 - **Size.** The COD-AB level 0 polygon covers 51,168 km² (its `area_sqkm` attribute, which includes Isla del Coco; the
   official figure is about 51,100 km², general knowledge). That is smaller than West Virginia (62,756 km², general
   knowledge), so it is well inside what Lastbook already ships as one state map. The whole-country OSM extract is
-  37.4 MB, a quarter of Paraguay's 147 MB.
+  39.2 MB, a quarter of Paraguay's 154 MB.
 - **Provinces are not small, but people cross them.** The largest, Puntarenas, is 11,298 km² and the smallest, Heredia,
   2,664 km² (`area_sqkm` of COD-AB level 1). Most of the population lives in the Central Valley, where San José, Alajuela,
   Heredia and Cartago meet (general knowledge; not checked against the 2022 census). Someone there who picked one
@@ -162,7 +162,7 @@ Costa Rica, and its places theme gives no country figures.
 
 | Layer (file) | US source today | Proposed for Costa Rica | Publisher | Licence | Mark |
 |---|---|---|---|---|---|
-| Roads, water, land (base map) | OSM extract | OSM extract `costa-rica-latest.osm.pbf` (37.4 MB; the free `.shp.zip` is 79 MB and the `.gpkg.zip` 81 MB), data up to 17 November 2026 21:24 UTC | OSM contributors via Geofabrik | ODbL 1.0 | opened |
+| Roads, water, land (base map) | OSM extract | OSM extract `costa-rica-latest.osm.pbf` (39.2 MB; the free `.shp.zip` is 84 MB and the `.gpkg.zip` 85 MB), data up to 17 November 2026 21:24 UTC | OSM contributors via Geofabrik | ODbL 1.0 | opened |
 | Points of interest (`poi`) | OSM | OSM (counts below) | OSM contributors | ODbL 1.0 | computed |
 | Places (`places.sqlite`) | GNIS, Census gazetteers, OSM | OCHA COD-AB levels 1 to 3 (7 provinces, 84 cantons, 492 districts) and its `adminpoints`; OSM named places | OCHA, from INEC; OSM contributors | CC BY-IGO; ODbL 1.0 | HDX record, files and feature counts opened |
 | Terrain (`terrain.sqlite`) | USGS 3DEP | Copernicus DEM GLO-30, as proposed for Guyana and Paraguay | ESA / Airbus | Copernicus WorldDEM-30 licence | collection page opened (free for the general public under the Copernicus licence); notices as in REGIONS.md |
@@ -328,13 +328,14 @@ items 1, 2, 4 and 3, and item 9 to its item 7.
 
 ## Trial build
 
-The recommended box was built with #80's `tools/build_region_map.py` unchanged (commit `a453274`), from the Geofabrik
+The recommended box was built with #80's `tools/build_region_map.py` unchanged, at commit `a453274`, from the Geofabrik
 extract above. The full build record, checksums and screenshots are in [MAP-CR.md](MAP-CR.md); the figures that bear on
-this proposal are here.
+this proposal are here. To reproduce it from a clean checkout, follow "Build it" in MAP-CR.md, which starts from #80
+at that commit and links to its matching preview steps. Sizes here are in MB of 1,000,000 bytes, as in MAP-CR.md.
 
 | | |
 |---|---|
-| Source | `costa-rica-latest.osm.pbf`, 39,192,879 bytes, MD5 `f046e22921a2e1837a3bde4e8c00e3a0` (matches Geofabrik's), OSM data up to 2026-11-17T21:24:30Z |
+| Source | `costa-rica-latest.osm.pbf`, 39,192,879 bytes (39.2 MB), MD5 `f046e22921a2e1837a3bde4e8c00e3a0` (matches Geofabrik's), OSM data up to 2026-11-17T21:24:30Z |
 | Box | -86.11, 7.89, -82.40, 11.37 (the mainland box with margin) |
 | Built on | 18 November 2026, Ubuntu 24.04, Python 3.12.3, pyosmium 4.3.2 |
 | Time and memory | 25 seconds, 0.78 GB peak resident memory |

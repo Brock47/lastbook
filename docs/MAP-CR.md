@@ -3,16 +3,25 @@
 This is a trial map built from [REGIONS-CR.md](REGIONS-CR.md): the whole of mainland Costa Rica as one region, `CR`, with
 the mainland box that proposal gives it. Isla del Coco is left out, as proposed there.
 
-It was built with #80's `tools/build_region_map.py` unchanged (commit `a453274`, the same one #152, #180 and #242 used).
-It adds no app, engine or build code. The map is not downloaded by setup and is not in any pack: the shared way to
+It was built with #80's `tools/build_region_map.py` unchanged, at commit `a453274` (the same one #152, #180 and #242
+used). It adds no app, engine or build code. The map is not downloaded by setup and is not in any pack: the shared way to
 describe, install and publish regions is still being worked out (#53), and this gives it one more concrete map to carry.
 
 ## Build it
 
-The build machine needs Python 3.11 or later and pyosmium. The tool downloads nothing.
+The builder, its checker and the Bangkok walk-through (MAP-TH-10.md) are on #80, which is still open, so start from a
+clean checkout of #80 at commit `a453274353b2816b4ccb0114310024ea54c970b2`. Later commits on #80 change the builder;
+pin this one to get the files and checksums below. The build machine needs Git, Python 3.11 or later and pyosmium. The
+tool downloads nothing.
 
 ```bash
-# 1. The source: Geofabrik's Costa Rica extract (OpenStreetMap, ODbL 1.0). About 39 MB.
+# 0. A clean checkout of #80's prototype, at the pinned commit.
+git clone https://github.com/Immortal-Protocols/lastbook.git && cd lastbook
+git fetch origin pull/80/head
+git checkout --detach a453274353b2816b4ccb0114310024ea54c970b2
+
+# 1. The source: Geofabrik's Costa Rica extract (OpenStreetMap, ODbL 1.0). About 39.2 MB (39,192,879 bytes in the
+#    build below; Geofabrik's page shows 37.4 MB because it counts 1,048,576 bytes to the MB).
 curl -LO https://download.geofabrik.de/central-america/costa-rica-latest.osm.pbf
 curl -LO https://download.geofabrik.de/central-america/costa-rica-latest.osm.pbf.md5 && md5sum -c costa-rica-latest.osm.pbf.md5
 
@@ -30,8 +39,24 @@ python3 tools/check_region_map.py derived/regions/CR --engine \
     --find "Calderón Guardia" --find "Hospital México" --find Cartago --find Liberia --near 9.9326,-84.0795
 ```
 
-To look at it in the app's interface, follow the steps in MAP-TH-10.md (#80) with `CR` in place of `TH-10`, and go to
-`#/map?lat=9.93&lon=-84.08&z=13` (San José).
+To look at it in the app's interface, give the engine a data folder that holds the map and an empty library. These are
+the steps of [MAP-TH-10.md at the pinned commit](https://github.com/Immortal-Protocols/lastbook/blob/a453274353b2816b4ccb0114310024ea54c970b2/docs/MAP-TH-10.md#L54-L63) with `CR` in place of `TH-10`:
+
+```bash
+mkdir -p /path/to/CostaRicaData/library-data && echo '[]' > /path/to/CostaRicaData/library-data/catalog.json
+cp -R derived/regions/CR/derived derived/regions/CR/map-set.json /path/to/CostaRicaData/
+python3 server.py --data /path/to/CostaRicaData --port 8890
+# then open the address it prints, choose Map, and go to:  #/map?lat=9.93&lon=-84.08&z=13  (San José)
+```
+
+The map opens on the United States, because the home view is set there; the address above, or a place search, moves it
+to Costa Rica.
+
+These steps were run again on 3 December 2026 from a fresh clone: the build, all file checks and all engine checks
+passed, and the server answered with the `CR` map. Geofabrik had replaced the extract by then, so the source checksum
+and counts differed from the build below, as expected.
+
+Sizes in this file, REGIONS-CR.md and REGIONS-CR.es.md are in MB of 1,000,000 bytes.
 
 ## The build this was checked with
 
