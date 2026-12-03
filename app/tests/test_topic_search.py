@@ -547,6 +547,11 @@ CAN_AND_CO = {
 # it, which it would lose if the phrase list grew to cover it too. A smoke alarm is still the house fire choice,
 # and "alarm" on its own still belongs to whichever guides already claimed it.
 CAN_AND_CO_UNDISTURBED = {
+    # Urgent controls, in both wordings. "not breathing" scores 2.5 on the breathing choice and "unable to
+    # breathe" only 1.5, so a word added anywhere else can tie the weak one and win the tie while the strong
+    # one still looks right. Nothing in this PR is a hint word, so neither moves; these rows say so.
+    'co alarm and not breathing': ['hurt', 'breathing'],
+    'no can opener and unable to breathe': ['hurt', 'breathing'],
     'carbon monoxide alarm': ['shelter', 'co'], 'smoke alarm': ['disaster', 'home-fire'],
     'fire alarm': ['disaster', 'home-fire'], 'alarm': ['disaster', 'home-fire'],
     'charcoal grill': ['food', 'cook'], 'charcoal filter': ['water', 'filter'],
