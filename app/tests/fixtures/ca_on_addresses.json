@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "region": "CA-ON",
-  "description": "Synthetic Ontario address expectations for the Canadian cases in test_address_search.py (#31). Every street, house number and coordinate is invented. Two points sit just on either side of the Ontario–Manitoba line so each one resolves to its own province. The only regions are Ontario and Manitoba. The rows are not a Canada map and not an installed index: #174 leaves comprehensive postal addresses out of its coverage, and #516 installs address indexes as addresses/<code>.sqlite on its own.",
+  "description": "Synthetic Ontario address expectations for the Canadian cases in test_address_search.py (#31). Every street, house number and coordinate is invented. Two near-border rows, one in Ontario and one in Manitoba, are lookup examples. The only regions are Ontario and Manitoba. The rows are not a Canada map and not an installed index: #174 leaves comprehensive postal addresses out of its coverage, and #516 installs address indexes as addresses/<code>.sqlite on its own.",
   "source_receipt": {
     "synthetic": true,
     "rows": "Invented for these tests. No resident's address is included. K1A 0B1 is the specimen postal code the cases require, paired here with an invented street in an invented town, not with a real household.",
@@ -42,39 +42,20 @@
       "120 Exemplar St E k1a0b1"
     ]
   },
-  "province_boxes": {
-    "note": "Boxes copied from the region proposals. Ontario is checked first: Manitoba's rectangle reaches east to Hudson Bay, so it also covers points that are inside Ontario.",
-    "CA-ON": {
-      "name": "Ontario",
-      "west": -95.1537,
-      "south": 41.6766,
-      "east": -74.3201,
-      "north": 56.8594,
-      "source": "docs/REGIONS.md, Government of Ontario Province layer"
-    },
-    "CA-MB": {
-      "name": "Manitoba",
-      "west": -102.008,
-      "south": 48.9988,
-      "east": -88.9919,
-      "north": 59.9995,
-      "source": "docs/REGIONS-MB.md, Government of Manitoba Provincial Boundary"
-    }
-  },
   "province_boundary_cases": [
     {
       "id": "border-on",
       "address_id": "border-on-17",
       "province": "CA-ON",
       "query": "17 Marker Road",
-      "note": "0.002° east of Ontario's documented west edge (-95.1537), so the point is inside the Ontario box."
+      "note": "Lookup example on the Ontario side of the line."
     },
     {
       "id": "border-mb",
       "address_id": "border-mb-18",
       "province": "CA-MB",
       "query": "18 Marker Road",
-      "note": "0.002° west of that same edge, outside the Ontario box and inside the Manitoba box."
+      "note": "Lookup example on the Manitoba side of the line."
     }
   ],
   "address_rows": [

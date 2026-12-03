@@ -486,6 +486,10 @@ class OntarioAddressTests(unittest.TestCase):
             self.assertNotEqual(expectation['stored'], truncated)
         for row in CA_FIXTURE['address_rows']:
             self.assertEqual(normalize(row['street']), row['norm'], row['id'])
+            if row['zip']:
+                self.assertEqual(len(row['zip']), 6, row['id'])
+                self.assertNotIn(' ', row['zip'], row['id'])
+                self.assertNotIn(row['zip'], expectation['not_stored'], row['id'])
         row = self.row(expectation['address_id'])
         self.assertEqual(row['zip'], expectation['stored'])
         db = sqlite3.connect(self.geo / 'addresses' / f"{row['state']}.sqlite")
@@ -509,19 +513,14 @@ class OntarioAddressTests(unittest.TestCase):
     @unittest.expectedFailure
     def test_postal_code_with_space(self):
         """A postal code is letter-digit-letter, a space, digit-letter-digit. Only a five-digit ZIP is read as a code today."""
-        expectation = CA_FIXTURE['postcode_expectations']
-        self.assertEqual(expectation['spaced'], 'K1A 0B1')
-        for query in expectation['spaced_queries']:
+        for query in CA_FIXTURE['postcode_expectations']['spaced_queries']:
             with self.subTest(query=query):
                 self.assertOntarioOnly(query)
 
     @unittest.expectedFailure
     def test_postal_code_without_space_or_capitals(self):
         """The same six characters without the space, K1A0B1, name that house. The code is not cut to five."""
-        expectation = CA_FIXTURE['postcode_expectations']
-        self.assertEqual(expectation['unspaced'], 'K1A0B1')
-        self.assertEqual(len(expectation['unspaced']), 6)
-        for query in expectation['unspaced_queries']:
+        for query in CA_FIXTURE['postcode_expectations']['unspaced_queries']:
             with self.subTest(query=query):
                 self.assertOntarioOnly(query)
 
