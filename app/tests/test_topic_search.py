@@ -580,6 +580,39 @@ PLURAL_WHOLE_LIST = {
 }
 TOPS = sorted({*TOPS, *PLURALS_REACH_THEIR_CHOICE, *GENERATORS_REACH_ALL_THREE, *PLURALS_YIELD_TO_BREATHING, *PLURAL_WHOLE_LIST, *PLURAL_SAME_AS_SINGULAR, *PLURAL_SAME_AS_SINGULAR.values()})
 
+# #507: the can opener, and the CO alarm. The cooking choice cites a reading on "removing the label, cleaning and
+# opening a can before heating", and the carbon monoxide choice cites "install CO alarms", "CO detectors" and a
+# reading titled "If your CO alarm sounds or you smell gas". Neither set of words was matched: "open a can without
+# a can opener" reached seed saving, because "open" starts "open-pollinated", and "CO alarm" reached the house fire
+# choice, which is about smoke alarms. All of these are phrases, gated by context -- they name the thing asked
+# about rather than being bare nouns several guides share. [guide, choice] that must come first.
+CAN_AND_CO = {
+    'can opener': ['food', 'cook'], 'no can opener': ['food', 'cook'],
+    'lost my can opener': ['food', 'cook'], 'tin opener': ['food', 'cook'],
+    'open a can without a can opener': ['food', 'cook'], 'how do i open a can': ['food', 'cook'],
+    'opening cans': ['food', 'cook'],
+    'CO alarm': ['shelter', 'co'], 'CO alarms': ['shelter', 'co'], 'CO detector': ['shelter', 'co'],
+}
+# What the phrases must leave alone. "carbon monoxide alarm" already worked and keeps the generator guide beside
+# it, which it would lose if the phrase list grew to cover it too. A smoke alarm is still the house fire choice,
+# and "alarm" on its own still belongs to whichever guides already claimed it.
+CAN_AND_CO_UNDISTURBED = {
+    # Urgent controls, in both wordings. "not breathing" scores 2.5 on the breathing choice and "unable to
+    # breathe" only 1.5, so a word added anywhere else can tie the weak one and win the tie while the strong
+    # one still looks right. Nothing in this PR is a hint word, so neither moves; these rows say so.
+    'co alarm and not breathing': ['hurt', 'breathing'],
+    'no can opener and unable to breathe': ['hurt', 'breathing'],
+    'carbon monoxide alarm': ['shelter', 'co'], 'smoke alarm': ['disaster', 'home-fire'],
+    'fire alarm': ['disaster', 'home-fire'], 'alarm': ['disaster', 'home-fire'],
+    'charcoal grill': ['food', 'cook'], 'charcoal filter': ['water', 'filter'],
+    'activated charcoal water filter': ['water', 'unsafe'], 'give activated charcoal': ['hurt', 'poison'],
+}
+# "charcoal" is in no hint, and this is why. It is shared between the carbon monoxide readings ("charcoal grills"),
+# water filtering and the poison choice, and nothing else matches "activated charcoal" on its own -- so a hint word
+# on the CO choice would make carbon monoxide the only answer to a poisoning question. Left as main has it.
+CHARCOAL_LEFT_ALONE = ['charcoal', 'activated charcoal', 'briquettes', 'fumes']
+TOPS = sorted({*TOPS, *CAN_AND_CO, *CAN_AND_CO_UNDISTURBED, *CHARCOAL_LEFT_ALONE})
+
 # Two more searches that reached a guide and then did not say which choice, the same shape as the sanitation ones.
 # "whistle" is named twice by the signal choice's own readings ("Trapped after an earthquake: text, bang, whistle"
 # and the CERT one on signalling rescuers), and "splint" by "Make a splint and a sling" on the bone choice, whose
@@ -990,6 +1023,16 @@ class TopicSearch(unittest.TestCase):
             for plural, singular in PLURAL_SAME_AS_SINGULAR.items():
                 with self.subTest(q=plural, segmenter=r['segmenter']):
                     self.assertEqual(top[plural], top[singular])
+
+    def test_the_can_opener_and_the_co_alarm(self):
+        for r in self.modes:
+            top = dict(zip(TOPS, (ok(e) for e in r['tops'])))
+            for q, first in {**CAN_AND_CO, **CAN_AND_CO_UNDISTURBED}.items():
+                with self.subTest(q=q, segmenter=r['segmenter']):
+                    self.assertEqual(top[q][:1], [first])   # an empty result fails, not errors
+            for q in CHARCOAL_LEFT_ALONE:
+                with self.subTest(q=q, segmenter=r['segmenter']):
+                    self.assertNotIn(['shelter', 'co'], top[q])
 
     def test_the_whistle_and_the_splint_say_which_choice(self):
         for r in self.modes:
