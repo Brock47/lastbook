@@ -154,7 +154,10 @@
   {
    "id": "co",
    "label": "Using a generator, heater, grill or stove for power or heat",
-   "hint": "Power outage, space heater, kerosene or paraffin heater, camp stove, generators, headache or dizziness indoors, carbon monoxide",
+   "hint": "Power outage, space heater, kerosene or paraffin heater, camp stove, headache or dizziness indoors, carbon monoxide",
+   "phrases": ["generators"],
+   "context": ["two", "three", "several", "my", "our", "the", "a", "run", "running", "use", "using", "safe", "safely", "how", "what", "where", "need", "buy", "many", "indoors", "inside", "garage", "house", "home", "window", "fumes", "exhaust", "monoxide"],
+   "unless": ["breathe", "breathing", "breath", "unresponsive", "choking", "choke", "cpr", "collapsed", "fainted", "unconscious", "gasping", "airway"],
    "read": [
     {
      "doc": "18bf4604bf28c4",

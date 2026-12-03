@@ -547,7 +547,21 @@ PLURALS_REACH_THEIR_CHOICE = {
 # The plural must reach every choice the singular does, not just the best-scoring one. "generator" offers all
 # three; so must "generators", or someone asking about two of them loses the carbon monoxide page.
 GENERATORS_REACH_ALL_THREE = ['generators', 'two generators']
-TOPS = sorted({*TOPS, *PLURALS_REACH_THEIR_CHOICE, *GENERATORS_REACH_ALL_THREE})
+# Urgent controls, in BOTH wordings. "not breathing" scores 2.5 on the breathing choice and "unable to breathe"
+# only 1.5. The first revision of this PR put every plural in a hint, and a hint word scores 1.5 -- enough to tie
+# the weak wording and win the tie, while the strong wording still looked right. All three of these returned the
+# plural's own choice then, "generators and unable to breathe" worst of all: that is exactly the search where a
+# person running a generator indoors needs the breathing choice. They are gated phrases with an "unless" list
+# now, so naming any breathing word switches them off entirely. A plural is NOT safe in a hint just because its
+# singular is already there -- the singular was never gated either, but the plural is the one being added. #591.
+PLURALS_YIELD_TO_BREATHING = {
+    'generators and not breathing': ['hurt', 'breathing'],
+    'generators and unable to breathe': ['hurt', 'breathing'],
+    'seeds and unable to breathe': ['hurt', 'breathing'],
+    'fermentation and unable to breathe': ['hurt', 'breathing'],
+    'distilling and unable to breathe': ['hurt', 'breathing'],
+}
+TOPS = sorted({*TOPS, *PLURALS_REACH_THEIR_CHOICE, *GENERATORS_REACH_ALL_THREE, *PLURALS_YIELD_TO_BREATHING})
 
 # Two more searches that reached a guide and then did not say which choice, the same shape as the sanitation ones.
 # "whistle" is named twice by the signal choice's own readings ("Trapped after an earthquake: text, bang, whistle"
@@ -942,7 +956,7 @@ class TopicSearch(unittest.TestCase):
     def test_a_plural_reaches_the_same_choices_as_its_singular(self):
         for r in self.modes:
             top = dict(zip(TOPS, (ok(e) for e in r['tops'])))
-            for q, first in PLURALS_REACH_THEIR_CHOICE.items():
+            for q, first in {**PLURALS_REACH_THEIR_CHOICE, **PLURALS_YIELD_TO_BREATHING}.items():
                 with self.subTest(q=q, segmenter=r['segmenter']):
                     self.assertEqual(top[q][:1], [first])   # an empty result fails, not errors
             for q in GENERATORS_REACH_ALL_THREE:

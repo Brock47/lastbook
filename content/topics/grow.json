@@ -135,7 +135,10 @@
   {
    "id": "save-seed",
    "label": "I want to save my own seed",
-   "hint": "Heirloom, open-pollinated or hybrid (F1)?, seeds",
+   "hint": "Heirloom, open-pollinated or hybrid (F1)?",
+   "phrases": ["seeds"],
+   "context": ["two", "three", "several", "my", "our", "the", "a", "run", "running", "use", "using", "safe", "safely", "how", "what", "where", "need", "buy", "many", "save", "saving", "saved", "store", "storing", "collect", "collecting", "own", "next", "year"],
+   "unless": ["breathe", "breathing", "breath", "unresponsive", "choking", "choke", "cpr", "collapsed", "fainted", "unconscious", "gasping", "airway"],
    "read": [
     {
      "doc": "coastal-growing-740c0243d587fcafebe3",
