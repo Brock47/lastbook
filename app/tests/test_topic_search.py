@@ -561,7 +561,24 @@ PLURALS_YIELD_TO_BREATHING = {
     'fermentation and unable to breathe': ['hurt', 'breathing'],
     'distilling and unable to breathe': ['hurt', 'breathing'],
 }
-TOPS = sorted({*TOPS, *PLURALS_REACH_THEIR_CHOICE, *GENERATORS_REACH_ALL_THREE, *PLURALS_YIELD_TO_BREATHING})
+# Whole result lists, not just the first row. Asked for on review, after "open pollinated seeds" picked up an
+# unrelated sanitation:latrine row that an assertion on top[q][:1] could not see. The cause is worth writing down:
+# "open" and "pollinated" come from this choice's own hint, so they FIT the phrase but are not CONSUMED by it, and
+# a word a phrase does not consume is left over for every other guide to match -- the latrine hint says "open
+# ground". Naming them in "context" makes the phrase consume them. Each plural below must return exactly what its
+# singular returns, which is what this PR claims in its title.
+PLURAL_SAME_AS_SINGULAR = {
+    'generators': 'generator', 'seeds': 'seed', 'fermentation': 'fermenting', 'distilling': 'distillation',
+}
+PLURAL_WHOLE_LIST = {
+    'open pollinated seeds': [['grow', 'save-seed']],
+    'generators': [['power', 'generator'], ['repair', 'engine'], ['shelter', 'co']],
+    'two generators': [['power', 'generator'], ['repair', 'engine'], ['shelter', 'co']],
+    'seeds': [['grow', 'save-seed']],
+    'fermentation': [['preserve', 'nopower']],
+    'distilling': [['water', 'chemical']],
+}
+TOPS = sorted({*TOPS, *PLURALS_REACH_THEIR_CHOICE, *GENERATORS_REACH_ALL_THREE, *PLURALS_YIELD_TO_BREATHING, *PLURAL_WHOLE_LIST, *PLURAL_SAME_AS_SINGULAR, *PLURAL_SAME_AS_SINGULAR.values()})
 
 # Two more searches that reached a guide and then did not say which choice, the same shape as the sanitation ones.
 # "whistle" is named twice by the signal choice's own readings ("Trapped after an earthquake: text, bang, whistle"
@@ -963,6 +980,16 @@ class TopicSearch(unittest.TestCase):
                 with self.subTest(q=q, segmenter=r['segmenter']):
                     for want in (['power', 'generator'], ['repair', 'engine'], ['shelter', 'co']):
                         self.assertIn(want, top[q])
+
+    def test_a_plural_returns_the_whole_list_its_singular_returns(self):
+        for r in self.modes:
+            top = dict(zip(TOPS, (ok(e) for e in r['tops'])))
+            for q, rows in PLURAL_WHOLE_LIST.items():
+                with self.subTest(q=q, segmenter=r['segmenter']):
+                    self.assertEqual(top[q], rows)       # the whole list, so a stray row fails here
+            for plural, singular in PLURAL_SAME_AS_SINGULAR.items():
+                with self.subTest(q=plural, segmenter=r['segmenter']):
+                    self.assertEqual(top[plural], top[singular])
 
     def test_the_whistle_and_the_splint_say_which_choice(self):
         for r in self.modes:
