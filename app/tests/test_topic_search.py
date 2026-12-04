@@ -596,6 +596,18 @@ CAN_AND_CO = {
 # What the phrases must leave alone. "carbon monoxide alarm" already worked and keeps the generator guide beside
 # it, which it would lose if the phrase list grew to cover it too. A smoke alarm is still the house fire choice,
 # and "alarm" on its own still belongs to whichever guides already claimed it.
+# The gas-leak check, asked for on review. "smell" and "gas" were in this choice's "context" list, so the phrase
+# swallowed a gas-smell search whole: "gas smell and co alarm" scored 7.5 here, the leftover word list was empty so
+# nothing was kept alongside it, and the 60% cut then dropped the Gas leak choice entirely. A gas smell is a
+# different emergency from carbon monoxide and has to stay offered. Both words are out of "context" now, and these
+# rows are whole visible lists so a row that falls off the end fails here.
+GAS_STAYS_OFFERED = {
+    'gas smell and co alarm': [['power', 'gas'], ['shelter', 'damaged'], ['disaster', 'earthquake-after']],
+    'gas smell and carbon monoxide alarm': [['power', 'gas'], ['shelter', 'co']],
+    'gas smell': [['power', 'gas'], ['shelter', 'damaged']],
+    'smell gas': [['power', 'gas'], ['shelter', 'damaged']],
+    'gas leak': [['power', 'gas'], ['shelter', 'damaged']],
+}
 CAN_AND_CO_UNDISTURBED = {
     # Urgent controls, in both wordings. "not breathing" scores 2.5 on the breathing choice and "unable to
     # breathe" only 1.5, so a word added anywhere else can tie the weak one and win the tie while the strong
@@ -611,7 +623,7 @@ CAN_AND_CO_UNDISTURBED = {
 # water filtering and the poison choice, and nothing else matches "activated charcoal" on its own -- so a hint word
 # on the CO choice would make carbon monoxide the only answer to a poisoning question. Left as main has it.
 CHARCOAL_LEFT_ALONE = ['charcoal', 'activated charcoal', 'briquettes', 'fumes']
-TOPS = sorted({*TOPS, *CAN_AND_CO, *CAN_AND_CO_UNDISTURBED, *CHARCOAL_LEFT_ALONE})
+TOPS = sorted({*TOPS, *CAN_AND_CO, *CAN_AND_CO_UNDISTURBED, *CHARCOAL_LEFT_ALONE, *GAS_STAYS_OFFERED})
 
 # Two more searches that reached a guide and then did not say which choice, the same shape as the sanitation ones.
 # "whistle" is named twice by the signal choice's own readings ("Trapped after an earthquake: text, bang, whistle"
@@ -1023,6 +1035,13 @@ class TopicSearch(unittest.TestCase):
             for plural, singular in PLURAL_SAME_AS_SINGULAR.items():
                 with self.subTest(q=plural, segmenter=r['segmenter']):
                     self.assertEqual(top[plural], top[singular])
+
+    def test_a_gas_smell_still_offers_the_gas_leak_choice(self):
+        for r in self.modes:
+            top = dict(zip(TOPS, (ok(e) for e in r['tops'])))
+            for q, rows in GAS_STAYS_OFFERED.items():
+                with self.subTest(q=q, segmenter=r['segmenter']):
+                    self.assertEqual(top[q], rows)   # the whole visible list, not just the first row
 
     def test_the_can_opener_and_the_co_alarm(self):
         for r in self.modes:
