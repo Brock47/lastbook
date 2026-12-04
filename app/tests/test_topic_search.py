@@ -575,6 +575,7 @@ FREQ_REGRESSION = {
     'drainage channel': (),          # no match — bare 'channel' in old label/hint/context matched incorrectly
     'side effects': (),           # no match — main returns no guide for this query
     'type': (),                   # no match — main returns no guide for this query
+    'printer privileges': (),     # no match — replaced "privileges" with "rules" on comms frequencies choice
 }
 TOPS = sorted({*TOPS, *FREQ_REGRESSION})
 
