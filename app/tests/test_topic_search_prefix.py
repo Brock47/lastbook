@@ -110,10 +110,20 @@ RULE = [
 AWAY = [
     ('ear bleeding', ('disaster', 'earthquake'), 'ear / earthquake: was disaster/earthquake-now'),
 ]
+#   (search, the first result that must hold, guide choices that must not be listed at all, why): the whole list
+#   the chooser shows, not only its first card. Choices are labelled "I want to ...", so "want" is a stop word
+#   (web/app.js QSTOP); without it the generator card joined a breathing emergency once die / diets counted half.
+#   The generator searches are the control: the stop word must not cost the generator guide its own searches.
+CARDS = [
+    ('not breathing want to die', ['hurt', 'breathing'], [['power', 'generator']],
+     'want matched "I want to run a generator safely"'),
+    ('run a generator', ['power', 'generator'], [], 'control: an ordinary generator search'),
+    ('i want to run a generator', ['power', 'generator'], [], 'control: the words of its label, with want dropped'),
+]
 
 CASES = {'stop': QSTOP, 'topics': TOPICS,
          'questions': [q for q, _, _, _ in FALSE_MATCHES] + [q for q, _, _ in KEEP] + [q for q, _, _ in RULE]
-                      + [q for q, _, _ in AWAY]}
+                      + [q for q, _, _ in AWAY] + [q for q, _, _, _ in CARDS]}
 
 
 def run():
@@ -142,7 +152,9 @@ def state(got, was, right):
 class TopicSearchPrefix(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.got = dict(zip(CASES['questions'], (first(r) for r in run())))
+        res = run()
+        cls.got = dict(zip(CASES['questions'], (first(r) for r in res)))
+        cls.cards = dict(zip(CASES['questions'], ([[g, c] for g, c, _ in r] for r in res)))
 
     def test_false_matches_only_shrink(self):
         still = {q for q, was, _, _ in FALSE_MATCHES if self.got[q] == was}
@@ -191,6 +203,13 @@ class TopicSearchPrefix(unittest.TestCase):
                 got = self.got[q]
                 self.assertIsNotNone(got, 'no guide at all')
                 self.assertFalse(got[0] == guide and (got[1] or '').startswith(choice), f'{q!r} opens {got}')
+
+    def test_no_unrelated_card_joins_the_list(self):
+        for q, want, never, why in CARDS:
+            with self.subTest(q=q, why=why):
+                self.assertEqual(self.got[q], want)
+                for c in never:
+                    self.assertNotIn(c, self.cards[q], f'{q!r} lists {self.cards[q]}')
 
 
 class JoinedPairs(unittest.TestCase):
