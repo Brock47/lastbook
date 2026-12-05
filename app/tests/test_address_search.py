@@ -610,6 +610,22 @@ class GermanAddressSearchTests(unittest.TestCase):
                     if 'expected_detail' in case:
                         self.assertEqual(hit['detail'], case['expected_detail'])
 
+    def test_german_town_and_district_are_checked_before_the_candidate_limit(self):
+        # A large state can have more than 500 matches for the same street and house number.
+        common = dict(BERLIN[0], street='Hauptstraße', norm='hauptstr', num='1',
+                      zip='11111', district='', city='Beispielort')
+        rows = [dict(common, city=f'Beispielort {i}', lat=48 + i / 1000) for i in range(501)]
+        rows.append(dict(common, city='Prüfstadt', district='Südviertel', zip='22222',
+                         lat=51.2, lon=9.4))
+        self.write_berlin(self.geo / 'addresses' / 'DE-Test.sqlite', rows)
+        for query in ('Hauptstraße 1, Prüfstadt', 'Hauptstraße 1, Südviertel',
+                      'Hauptstraße 1, Pruefstadt Suedviertel', '1 Hauptstraße Prüfstadt',
+                      'Hauptstr. 1, 22222 Prüfstadt'):
+            with self.subTest(query=query):
+                result = self.one(query)
+                self.assertEqual((result['lat'], result['lon']), (51.2, 9.4))
+        self.assertEqual(find_addresses('Hauptstraße 1, 11111 Prüfstadt', self.geo), [])
+
     def test_normalize_de_scheme(self):
         """Indexes store normalize_de(street) in their norm column. The builder keeps its own copy so the data half needs
         nothing from engine/; both must give the stored key, or a house would be in the index and never found."""
