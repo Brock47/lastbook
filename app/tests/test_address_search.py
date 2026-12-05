@@ -724,6 +724,34 @@ class GermanAddressSearchTests(unittest.TestCase):
             hit, = server.places('Unter den Linden 77')
             self.assertEqual((hit['name'], hit['kind']), ('Unter den Linden 77', 'Street address'))
 
+    def test_notfalltreffpunkt_spelling_variants_find_the_same_places(self):
+        import server
+        path = self.geo / 'places.sqlite'
+        db = sqlite3.connect(path)
+        try:
+            db.executescript(
+                "CREATE TABLE place(id INTEGER PRIMARY KEY, name TEXT, kind TEXT, detail TEXT, lat REAL, lon REAL, rank INTEGER, source TEXT);"
+                "CREATE VIRTUAL TABLE place_fts USING fts5(name, detail, content='place', content_rowid='id', tokenize='unicode61');"
+                "INSERT INTO place(name,kind,detail,lat,lon,rank,source) VALUES "
+                "('Notfall Treffpunkt','assembly point','Berlin',52.5,13.4,4,'test'),"
+                "('Notfall-Treffpunkt','assembly point','Hamburg',53.5,10,4,'test'),"
+                "('Notfalltreffpunkt','assembly point','Bremen',53.1,8.8,4,'test'),"
+                "('Sampleville','town','Germany',51.5,9,2,'test'),"
+                "('Notfall und Treffpunkt','place','Other',52,8,4,'test');"
+                "INSERT INTO place_fts(place_fts) VALUES('rebuild');")
+            db.commit()
+        finally:
+            db.close()
+        names = ['Notfall Treffpunkt', 'Notfall-Treffpunkt', 'Notfalltreffpunkt']
+        with patch.object(server, 'PLACEDB', path), patch.object(server, 'WATERDB', self.geo / 'no-water.sqlite'), \
+                patch.object(server, 'home_area', return_value=None), patch.object(server, 'national_mapdb', return_value=None):
+            self.assertEqual([row['name'] for row in server.places('Sampleville')], ['Sampleville'])
+            for spelling in ('Notfalltreffpunkt', 'Notfall Treffpunkt', 'Notfall-Treffpunkt', 'NOTFALL‑TREFFPUNKT'):
+                with self.subTest(spelling=spelling):
+                    self.assertCountEqual([row['name'] for row in server.places(spelling)], names)
+                    self.assertEqual([row['name'] for row in server.places(f'{spelling} Hamburg')], ['Notfall-Treffpunkt'])
+                    self.assertEqual(server.places(f'{spelling} Sampleville'), [])
+
 
 if __name__ == '__main__':
     unittest.main()
