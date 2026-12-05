@@ -273,10 +273,18 @@ class Browser(unittest.TestCase):
             expect(page.get_by_role('status')).to_have_text('Taal opgeslagen.')
             expect(page.locator('h1')).to_have_text('Lastbook inrichten')
             self.assertEqual(json.loads(self.language_file.read_bytes()), {'language': 'nl'})
+            # The screen's own labels follow, including those drawn after the first render (#496 follow-up).
+            expect(page.locator('#mapBox h2')).to_have_text('Kaart van je regio')
+            expect(page.locator('#mapBox h2 span')).to_have_attribute('lang', 'nl')
+            expect(page.locator('#start')).to_have_text('Kies je regio om verder te gaan')
+            expect(page.locator('.appearance span')).to_have_text('Weergave')
             page.get_by_label('Taal van de app').select_option('en')
             page.get_by_role('button', name='Taal opslaan').click()
             expect(page.get_by_role('status')).to_have_text('Language saved.')
             expect(page.locator('h1')).to_have_text('Set up Lastbook')
+            expect(page.locator('#mapBox h2')).to_have_text('Your local map')
+            expect(page.locator('#start')).to_have_text('Choose your state to continue')
+            expect(page.locator('.appearance span')).to_have_text('Appearance')
             expect(page.get_by_label('Interface language')).to_have_value('en')
             self.assertEqual(json.loads(self.language_file.read_bytes()), {'language': 'en'})
 
@@ -288,10 +296,13 @@ class Browser(unittest.TestCase):
             expect(sidebar.get_by_role('link', name='Gidsen')).to_have_attribute('lang', 'nl')
             sidebar.get_by_role('link', name='Instellingen').click()
             expect(page.locator('h1')).to_have_text('Bibliotheek en lokale AI')
+            expect(page.locator('#checkNow')).to_have_text('Nu controleren')
+            expect(page.locator('#copyOut')).to_have_text('Naar een schijf kopiëren…')
             page.get_by_label('Taal van de app').select_option('en')
             page.get_by_role('button', name='Taal opslaan').click()
             expect(page.get_by_role('status')).to_have_text('Language saved.')
             expect(page.locator('h1')).to_have_text('Library and local AI')
+            expect(page.locator('#checkNow')).to_have_text('Check now')
             expect(page.get_by_label('Interface language')).to_have_value('en')
             self.assertEqual(json.loads(self.language_file.read_bytes()), {'language': 'en'})
             page.get_by_role('link', name='Back to the library').click()
@@ -303,7 +314,7 @@ class Browser(unittest.TestCase):
             'zh-Hans': ('外观', '系统', '浅色', '深色', '：'),
             'de': ('Erscheinungsbild', 'System', 'Hell', 'Dunkel', ': '),
             'nl': ('Weergave', 'Systeem', 'Licht', 'Donker', ': '),
-            'vi': ('Giao diện', 'Hệ thống', 'Sáng', 'Tối', ': '),
+            'vi': ('Giao diện', 'Theo hệ thống', 'Sáng', 'Tối', ': '),
             'en': ('Appearance', 'System', 'Light', 'Dark', ': '),
         }
 
@@ -355,6 +366,31 @@ class Browser(unittest.TestCase):
                     page.reload()
                     expect(phone).to_have_value('dark')
                     expect(phone).to_have_accessible_name(title + separator + dark)
+
+    def test_appearance_stays_dark_when_switching_from_spanish_to_english(self):
+        self.configure_setup(current=DATA)
+        self.language_file.write_text('{"language":"es-419"}', encoding='utf-8')
+        with serve(server, self.language_file) as (origin, http), self.page(origin, http) as page:
+            page.set_viewport_size({'width': 390, 'height': 780})
+            page.goto(origin + '/#/guides')
+            phone = page.locator('.top-appearance select')
+            expect(phone).to_have_accessible_name('Apariencia: Sistema')
+            phone.select_option('dark')
+            expect(phone).to_have_accessible_name('Apariencia: Oscuro')
+
+            page.goto(origin + '/ui/setup.html#manage')
+            setup = page.locator('.s-appearance select')
+            expect(setup).to_have_accessible_name('Apariencia')
+            expect(setup).to_have_value('dark')
+            page.get_by_label('Idioma de la interfaz').select_option('en')
+            page.get_by_role('button', name='Guardar idioma').click()
+            expect(setup).to_have_accessible_name('Appearance')
+            expect(setup).to_have_value('dark')
+            page.get_by_role('link', name='Back to the library').click()
+            expect(phone).to_have_accessible_name('Appearance: Dark')
+            page.reload()
+            expect(phone).to_have_value('dark')
+            expect(phone).to_have_accessible_name('Appearance: Dark')
 
     def test_setup_polling_and_a_completed_action_preserve_the_selector(self):
         setup = self.configure_setup()
