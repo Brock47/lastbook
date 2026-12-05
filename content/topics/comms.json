@@ -128,8 +128,8 @@
   },
   {
    "id": "frequencies",
-   "label": "NOAA weather, GMRS, FRS, CB, and ham rules?",
-   "hint": "Ham rules, NOAA weather, GMRS, FRS, CB",
+   "label": "NOAA weather, GMRS, FRS, CB, and ham operating?",
+   "hint": "Ham operating, NOAA weather, GMRS, FRS, CB",
    "read": [
     {
      "doc": "ham-reference-50110f1fd49f96af",
