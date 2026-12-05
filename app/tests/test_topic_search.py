@@ -577,6 +577,8 @@ FREQ_REGRESSION = {
     'type': (),                   # no match — main returns no guide for this query
     'printer privileges': (),     # no match — poaching word removed from comms frequencies label/hint
     'rules for chess': (),        # no match — 'rules' replaced with 'operating' on comms frequencies choice
+    'operating system': (),       # no match — 'operating' replaced with radio-specific wording (round 9)
+    'gmrs channel': ['comms', 'frequencies'],  # radio — must still open frequencies choice
 }
 TOPS = sorted({*TOPS, *FREQ_REGRESSION})
 
