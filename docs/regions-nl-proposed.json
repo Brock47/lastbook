@@ -1471,6 +1471,8 @@
         "licence": "ODbL-1.0",
         "in_trial": true,
         "count": 4260,
+        "count_counts": "27 November 2026 trial; the 30a78ef receipts have the same total",
+        "count_fdb96d3": 4294,
         "as_of": "2026-11-26T19:16:51Z"
       },
       {
@@ -1582,6 +1584,7 @@
       "shelter": 12007,
       "ferry_terminal": 860,
       "defibrillator": 4260,
+      "defibrillator_fdb96d3": 4294,
       "emergency_department": 79,
       "verified": "measured 2026-11-27"
     }
@@ -1620,6 +1623,8 @@
     "whole_country": {
       "bag_addresses": 10798639,
       "defibrillators": 4260,
+      "defibrillators_counts": "27 November 2026 trial; the 30a78ef receipts have the same total",
+      "defibrillators_fdb96d3": 4294,
       "emergency_departments": 79,
       "national_sqlite_bytes": 3403014144,
       "national_sqlite_counts": "one file: map and help points of all twelve, without places.sqlite or the address indexes",
@@ -1681,7 +1686,28 @@
       "receipts": "https://github.com/sodamos/lastbook/tree/fdb96d3f7a366c05005b946a35f0b9644ef7baae/docs/receipts-nl",
       "receipts_readme": "https://github.com/sodamos/lastbook/blob/fdb96d3f7a366c05005b946a35f0b9644ef7baae/docs/receipts-nl/README.md",
       "receipts_published": "2026-12-06: build.json and bag-cells.json per province and the merge build.json; kept answers and map files stay on the contributor machine",
-      "since_2026_11_28": "Noord-Holland AEDs asked again on 2026-12-02. Utrecht AED answer of 2026-11-28 came from an Overpass instance serving OSM data of 2026-07-28 (284); asked again on 2026-12-06 from current data: 318, 4,294 in the merged map. The builder now refuses an answer more than 2 days old (commit d04fa4f)."
+      "since_2026_11_28": "Noord-Holland AEDs asked again on 2026-12-02. Utrecht AED answer of 2026-11-28 came from an Overpass instance serving OSM data of 2026-07-28 (284); asked again on 2026-12-06 from current data: 318, 4,294 in the merged map. The builder now refuses an answer more than 2 days old (commit d04fa4f).",
+      "snapshots": [
+        {
+          "commit": "30a78ef944155d64c13bbbb3bb0d99bf3cd3c9f6",
+          "published": "2026-12-06, morning",
+          "aed_answers": "2026-11-28; Noord-Holland 2026-12-02",
+          "utrecht_aeds": 284,
+          "utrecht_osm_as_of": "2026-07-28T02:16:18Z",
+          "aeds_merged": 4260,
+          "help_points_merged": 87990
+        },
+        {
+          "commit": "fdb96d3f7a366c05005b946a35f0b9644ef7baae",
+          "published": "2026-12-06, after Utrecht was asked again",
+          "aed_answers": "as above; Utrecht 2026-12-06",
+          "utrecht_aeds": 318,
+          "utrecht_osm_as_of": "2026-12-06T07:37:35Z",
+          "aeds_merged": 4294,
+          "help_points_merged": 88024
+        }
+      ],
+      "snapshots_note": "The 2026-11-27 trial measurement also counted 4,260 AEDs (answers of 2026-11-26); the 2026-11-28 answers gave 4,258 and Noord-Holland of 2026-12-02 brought it back to 4,260. Addresses, ferry terminals and BAG cells are the same in all three."
     }
   },
   "related": {

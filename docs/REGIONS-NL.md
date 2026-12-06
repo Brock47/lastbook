@@ -216,7 +216,7 @@ opened), and in the trial build's merged map (measured):
 | `amenity=drinking_water` | 2,778 | 2,778 |
 | `amenity=shelter` | 12,007 | 12,007 |
 | `amenity=ferry_terminal` | 864 | 860 |
-| `emergency=defibrillator` | 4,370 | 4,260 (Overpass, the twelve province areas) |
+| `emergency=defibrillator` | 4,370 | 4,260 on 27 November and in the `30a78ef` receipts; 4,294 in `fdb96d3` (Overpass, the twelve province areas; see [Snapshots](#snapshots)) |
 | `emergency=siren` | 4,221 | none (no class) |
 | Emergency departments (RIVM) | | 79 |
 
@@ -342,9 +342,10 @@ What the build showed:
   and 5; Ameland 4,939 and 6; Schiermonnikoog 1,748 and 1. Ferry terminals were added to the help points from OSM's
   transport layer, which `tools/build_map.py` does not read.
 - **One map for the country.** The twelve provinces merge into one map set without fetching again: 10,798,639
-  addresses, 4,260 AEDs and 79 emergency departments. Its `national.sqlite` is one file of 3.4 GB (3,403,014,144 bytes,
-  3.2 GiB): map and help points of all twelve, without the place finder (85 MB) or the address indexes (1.3 GiB), which
-  the merged set links to rather than copies. The merged set as a whole is 4.6 GiB.
+  addresses, 4,260 AEDs (27 November; 4,294 in the `fdb96d3` snapshot, see [Snapshots](#snapshots)) and 79 emergency
+  departments. Its `national.sqlite` is one file of 3.4 GB (3,403,014,144 bytes, 3.2 GiB): map and help points of all
+  twelve, without the place finder (85 MB) or the address indexes (1.3 GiB), which the merged set links to rather than
+  copies. The merged set as a whole is 4.6 GiB.
 - **Address search.** 60 BAG addresses were drawn at random, five per province, and each was written three ways: as
   on a letter ("street 12A, 1234 AB place"), postcode and number ("1234 AB 12A"), and lower case without accents or
   commas. The trial's search put the right house first for all 180 queries. With the street and number only it was
@@ -389,6 +390,19 @@ provenance and the US comparison together. Everything below is at one revision o
   instance serving OpenStreetMap data of 28 July 2026 (284 AEDs); asked again on 6 December from current data it has
   318, and the merged map 4,294. The builder now refuses an Overpass answer more than 2 days old and asks the next
   instance ([`d04fa4f`](https://github.com/sodamos/lastbook/commit/d04fa4f)); the receipts at `30a78ef` still show the old Utrecht answer.
+
+### Snapshots
+
+Two sets of receipts are published. Reproduce the figures of the one you check against:
+
+| Snapshot | Published | AED answers | Utrecht AEDs | AEDs, merged map | Help points, merged map |
+|---|---|---|---|---:|---:|
+| [`30a78ef`](https://github.com/sodamos/lastbook/tree/30a78ef944155d64c13bbbb3bb0d99bf3cd3c9f6/docs/receipts-nl) | 6 December 2026, morning | 28 November; Noord-Holland 2 December | 284, OSM data of 2026-07-28 | 4,260 | 87,990 |
+| [`fdb96d3`](https://github.com/sodamos/lastbook/tree/fdb96d3f7a366c05005b946a35f0b9644ef7baae/docs/receipts-nl) | 6 December 2026, after Utrecht was asked again | as above; Utrecht 6 December | 318, OSM data of 2026-12-06T07:37:35Z | 4,294 | 88,024 |
+
+The trial measurement of 27 November (the help-point table and the country summary above) also counted 4,260 AEDs, from
+the answers of 26 November; the 28 November answers gave 4,258 and Noord-Holland's of 2 December brought it back to
+4,260. Addresses (10,798,639), ferry terminals (1,049 per province, 860 merged) and BAG cells are the same in all three.
 - The figures for the twelve provinces in this document are the contributor's own verification; a reviewer has run the
   boundary and US fixtures, not rebuilt the provinces.
 
