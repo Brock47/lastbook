@@ -1678,10 +1678,10 @@
         "geofabrik_poly_fetched": "2026-11-28, a later copy than the outlines the 2026-11-24 extracts were cut by"
       },
       "verification": "the province figures are the contributor's own; a reviewer ran the boundary and US fixtures, not a rebuild",
-      "receipts": "https://github.com/sodamos/lastbook/tree/30a78ef944155d64c13bbbb3bb0d99bf3cd3c9f6/docs/receipts-nl",
-      "receipts_readme": "https://github.com/sodamos/lastbook/blob/30a78ef944155d64c13bbbb3bb0d99bf3cd3c9f6/docs/receipts-nl/README.md",
+      "receipts": "https://github.com/sodamos/lastbook/tree/fdb96d3f7a366c05005b946a35f0b9644ef7baae/docs/receipts-nl",
+      "receipts_readme": "https://github.com/sodamos/lastbook/blob/fdb96d3f7a366c05005b946a35f0b9644ef7baae/docs/receipts-nl/README.md",
       "receipts_published": "2026-12-06: build.json and bag-cells.json per province and the merge build.json; kept answers and map files stay on the contributor machine",
-      "since_2026_11_28": "Noord-Holland AEDs asked again on 2026-12-02 (4,260 in all). Utrecht AED answer of 2026-11-28 came from an Overpass instance serving OSM data of 2026-07-28; the receipt keeps that date and Utrecht needs asking again."
+      "since_2026_11_28": "Noord-Holland AEDs asked again on 2026-12-02. Utrecht AED answer of 2026-11-28 came from an Overpass instance serving OSM data of 2026-07-28 (284); asked again on 2026-12-06 from current data: 318, 4,294 in the merged map. The builder now refuses an answer more than 2 days old (commit d04fa4f)."
     }
   },
   "related": {

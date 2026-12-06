@@ -320,7 +320,7 @@ will be adapted to the common region format when the maintainers settle it. It w
 | `NL-LI` Limburg | 700,384 | 46 | 315 MiB |
 | **Twelve provinces added up** | **10,798,639** | **1,049** | **4.5 GiB** |
 
-What each column counts ([receipts](https://github.com/sodamos/lastbook/blob/30a78ef944155d64c13bbbb3bb0d99bf3cd3c9f6/docs/receipts-nl/README.md)):
+What each column counts ([receipts](https://github.com/sodamos/lastbook/blob/fdb96d3f7a366c05005b946a35f0b9644ef7baae/docs/receipts-nl/README.md)):
 
 - **Addresses**: BAG records assigned to the province by their own province field. They do not overlap, so they add up
   to the national count.
@@ -371,7 +371,7 @@ provenance and the US comparison together. Everything below is at one revision o
 | Boundary fixture: one place on either side of the border at Baarle | [app/tests/fixtures/nl_nb_boundary.json](https://github.com/sodamos/lastbook/blob/7d241c04a8df08c582e6c801fe4fa9f69ae7426d/app/tests/fixtures/nl_nb_boundary.json), test [app/tests/test_boundary_fixture.py](https://github.com/sodamos/lastbook/blob/7d241c04a8df08c582e6c801fe4fa9f69ae7426d/app/tests/test_boundary_fixture.py) |
 | Address fixture: Flevoland, street first and postcode first | [app/tests/fixtures/nl_fl_queries.json](https://github.com/sodamos/lastbook/blob/7d241c04a8df08c582e6c801fe4fa9f69ae7426d/app/tests/fixtures/nl_fl_queries.json), test [app/tests/test_address_nl_fixture.py](https://github.com/sodamos/lastbook/blob/7d241c04a8df08c582e6c801fe4fa9f69ae7426d/app/tests/test_address_nl_fixture.py) |
 | US comparison: a US state map still opens and searches as before | [app/tests/test_us_map_unchanged.py](https://github.com/sodamos/lastbook/blob/7d241c04a8df08c582e6c801fe4fa9f69ae7426d/app/tests/test_us_map_unchanged.py) |
-| Receipts: `build.json` and `bag-cells.json` of each province, and the merge's `build.json`, as published on 6 December 2026 (commit [`30a78ef`](https://github.com/sodamos/lastbook/commit/30a78ef944155d64c13bbbb3bb0d99bf3cd3c9f6)) | [docs/receipts-nl/](https://github.com/sodamos/lastbook/tree/30a78ef944155d64c13bbbb3bb0d99bf3cd3c9f6/docs/receipts-nl), with a [README](https://github.com/sodamos/lastbook/blob/30a78ef944155d64c13bbbb3bb0d99bf3cd3c9f6/docs/receipts-nl/README.md) that says what each number counts |
+| Receipts: `build.json` and `bag-cells.json` of each province, and the merge's `build.json`, as published on 6 December 2026 (commit [`fdb96d3`](https://github.com/sodamos/lastbook/commit/fdb96d3f7a366c05005b946a35f0b9644ef7baae)) | [docs/receipts-nl/](https://github.com/sodamos/lastbook/tree/fdb96d3f7a366c05005b946a35f0b9644ef7baae/docs/receipts-nl), with a [README](https://github.com/sodamos/lastbook/blob/fdb96d3f7a366c05005b946a35f0b9644ef7baae/docs/receipts-nl/README.md) that says what each number counts |
 | Builder and its checks | [tools/build_region_nl.py](https://github.com/sodamos/lastbook/blob/7d241c04a8df08c582e6c801fe4fa9f69ae7426d/tools/build_region_nl.py) |
 
 - The boundary test reads a small synthetic outline, and the official outlines where they have been fetched. They are
@@ -385,9 +385,10 @@ provenance and the US comparison together. Everything below is at one revision o
   and 26 November, before served times were kept, so they have none. The AED answers were fetched again on 28 November
   (4,258 AEDs). The official boundaries were served at 2026-11-28T16:52:14Z. Geofabrik's `.poly` files were fetched on
   28 November, so they are strictly a later copy than the outlines the 24 November extracts were cut by.
-- Since then Noord-Holland's AEDs were asked again on 2 December (4,260 in all). Utrecht's answer of 28 November came
-  from an Overpass instance serving OpenStreetMap data of 28 July 2026; the receipt keeps that date, and Utrecht's AEDs
-  need asking again.
+- Since then Noord-Holland's AEDs were asked again on 2 December. Utrecht's answer of 28 November came from an Overpass
+  instance serving OpenStreetMap data of 28 July 2026 (284 AEDs); asked again on 6 December from current data it has
+  318, and the merged map 4,294. The builder now refuses an Overpass answer more than 2 days old and asks the next
+  instance ([`d04fa4f`](https://github.com/sodamos/lastbook/commit/d04fa4f)); the receipts at `30a78ef` still show the old Utrecht answer.
 - The figures for the twelve provinces in this document are the contributor's own verification; a reviewer has run the
   boundary and US fixtures, not rebuilt the provinces.
 
