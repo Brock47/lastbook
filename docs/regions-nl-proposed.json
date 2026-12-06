@@ -91,7 +91,7 @@
       },
       "trial_build": {
         "ferry_terminals": 33,
-        "size": "174 MB"
+        "map_folder_mib": 174
       },
       "islands": [
         {
@@ -187,7 +187,7 @@
       },
       "trial_build": {
         "ferry_terminals": 95,
-        "size": "259 MB"
+        "map_folder_mib": 259
       },
       "islands": [
         {
@@ -297,7 +297,7 @@
       },
       "trial_build": {
         "ferry_terminals": 18,
-        "size": "178 MB"
+        "map_folder_mib": 178
       }
     },
     {
@@ -394,7 +394,7 @@
       },
       "trial_build": {
         "ferry_terminals": 54,
-        "size": "348 MB"
+        "map_folder_mib": 348
       }
     },
     {
@@ -472,7 +472,7 @@
       },
       "trial_build": {
         "ferry_terminals": 25,
-        "size": "117 MB"
+        "map_folder_mib": 117
       }
     },
     {
@@ -595,7 +595,7 @@
       },
       "trial_build": {
         "ferry_terminals": 143,
-        "size": "590 MB"
+        "map_folder_mib": 590
       }
     },
     {
@@ -693,7 +693,7 @@
       },
       "trial_build": {
         "ferry_terminals": 98,
-        "size": "324 MB"
+        "map_folder_mib": 324
       }
     },
     {
@@ -809,7 +809,7 @@
       },
       "trial_build": {
         "ferry_terminals": 207,
-        "size": "669 MB"
+        "map_folder_mib": 669
       },
       "islands": [
         {
@@ -939,7 +939,7 @@
       },
       "trial_build": {
         "ferry_terminals": 199,
-        "size": "793 MB"
+        "map_folder_mib": 793
       }
     },
     {
@@ -1024,7 +1024,7 @@
       },
       "trial_build": {
         "ferry_terminals": 53,
-        "size": "143 MB"
+        "map_folder_mib": 143
       }
     },
     {
@@ -1152,7 +1152,7 @@
       },
       "trial_build": {
         "ferry_terminals": 78,
-        "size": "692 MB"
+        "map_folder_mib": 692
       }
     },
     {
@@ -1255,7 +1255,7 @@
       },
       "trial_build": {
         "ferry_terminals": 46,
-        "size": "315 MB"
+        "map_folder_mib": 315
       }
     }
   ],
@@ -1622,7 +1622,10 @@
       "defibrillators": 4260,
       "emergency_departments": 79,
       "national_sqlite_bytes": 3403014144,
-      "size": "about 4.5 GB"
+      "national_sqlite_counts": "one file: map and help points of all twelve, without places.sqlite or the address indexes",
+      "provinces_added_up": "4.5 GiB: the twelve province map folders (map, place finder and address index) added up",
+      "merged_set": "4.6 GiB: national.sqlite, places.sqlite and the twelve address indexes it links to",
+      "counts_note": "Ferry terminals: 1,049 in the province maps added up (133 in two provinces, 28 in three, as the extracts overlap), 860 in the merged map. BAG cells: 2,913 distinct, 4,605 counted per province."
     },
     "address_search": {
       "addresses": 60,
@@ -1674,7 +1677,11 @@
         "boundaries_served_at": "2026-11-28T16:52:14Z",
         "geofabrik_poly_fetched": "2026-11-28, a later copy than the outlines the 2026-11-24 extracts were cut by"
       },
-      "verification": "the province figures are the contributor's own; a reviewer ran the boundary and US fixtures, not a rebuild"
+      "verification": "the province figures are the contributor's own; a reviewer ran the boundary and US fixtures, not a rebuild",
+      "receipts": "https://github.com/sodamos/lastbook/tree/30a78ef944155d64c13bbbb3bb0d99bf3cd3c9f6/docs/receipts-nl",
+      "receipts_readme": "https://github.com/sodamos/lastbook/blob/30a78ef944155d64c13bbbb3bb0d99bf3cd3c9f6/docs/receipts-nl/README.md",
+      "receipts_published": "2026-12-06: build.json and bag-cells.json per province and the merge build.json; kept answers and map files stay on the contributor machine",
+      "since_2026_11_28": "Noord-Holland AEDs asked again on 2026-12-02 (4,260 in all). Utrecht AED answer of 2026-11-28 came from an Overpass instance serving OSM data of 2026-07-28; the receipt keeps that date and Utrecht needs asking again."
     }
   },
   "related": {
@@ -1682,6 +1689,7 @@
     "issue_95": "Other countries' maps; where a short region proposal was suggested as a first step.",
     "pr_79": "Berlin (DE-BE): the de-1 search rule declared in the index meta table, now in main.",
     "pr_495": "Dutch emergency numbers (content/emergency/NL.json).",
-    "pr_496": "Dutch interface strings."
+    "pr_496": "Dutch interface strings.",
+    "pr_486": "Allows index IDs such as NL-FL (tobsiberlin); needed before Dutch province maps can be published."
   }
 }

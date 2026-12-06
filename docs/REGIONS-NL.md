@@ -304,21 +304,32 @@ option in `server.py` that loads a map set kept outside the library. It was writ
 will be adapted to the common region format when the maintainers settle it. It was built from Geofabrik's extracts of
 24 November 2026 and the BAG as PDOK served it on 25 and 26 November; every province passed the builder's own checks.
 
-| Province | Addresses | Ferry terminals | Size |
+| Province | Addresses | Ferry terminals | Map folder |
 |---|---:|---:|---:|
-| `NL-GR` Groningen | 379,059 | 33 | 174 MB |
-| `NL-FR` Fryslân | 415,126 | 95 | 259 MB |
-| `NL-DR` Drenthe | 299,633 | 18 | 178 MB |
-| `NL-OV` Overijssel | 691,268 | 54 | 348 MB |
-| `NL-FL` Flevoland | 238,815 | 25 | 117 MB |
-| `NL-GE` Gelderland | 1,250,394 | 143 | 590 MB |
-| `NL-UT` Utrecht | 801,372 | 98 | 324 MB |
-| `NL-NH` Noord-Holland | 1,879,854 | 207 | 669 MB |
-| `NL-ZH` Zuid-Holland | 2,293,923 | 199 | 793 MB |
-| `NL-ZE` Zeeland | 291,893 | 53 | 143 MB |
-| `NL-NB` Noord-Brabant | 1,556,918 | 78 | 692 MB |
-| `NL-LI` Limburg | 700,384 | 46 | 315 MB |
-| **Netherlands** | **10,798,639** | | **about 4.5 GB** |
+| `NL-GR` Groningen | 379,059 | 33 | 174 MiB |
+| `NL-FR` Fryslân | 415,126 | 95 | 259 MiB |
+| `NL-DR` Drenthe | 299,633 | 18 | 178 MiB |
+| `NL-OV` Overijssel | 691,268 | 54 | 348 MiB |
+| `NL-FL` Flevoland | 238,815 | 25 | 117 MiB |
+| `NL-GE` Gelderland | 1,250,394 | 143 | 590 MiB |
+| `NL-UT` Utrecht | 801,372 | 98 | 324 MiB |
+| `NL-NH` Noord-Holland | 1,879,854 | 207 | 669 MiB |
+| `NL-ZH` Zuid-Holland | 2,293,923 | 199 | 793 MiB |
+| `NL-ZE` Zeeland | 291,893 | 53 | 143 MiB |
+| `NL-NB` Noord-Brabant | 1,556,918 | 78 | 692 MiB |
+| `NL-LI` Limburg | 700,384 | 46 | 315 MiB |
+| **Twelve provinces added up** | **10,798,639** | **1,049** | **4.5 GiB** |
+
+What each column counts ([receipts](https://github.com/sodamos/lastbook/blob/30a78ef944155d64c13bbbb3bb0d99bf3cd3c9f6/docs/receipts-nl/README.md)):
+
+- **Addresses**: BAG records assigned to the province by their own province field. They do not overlap, so they add up
+  to the national count.
+- **Ferry terminals**: points in that province's map. Geofabrik's province extracts overlap at the borders, so 133
+  terminals are in two provinces' maps and 28 in three: the column adds up to 1,049, and the merged map keeps each place
+  once, 860 (the help-point table above).
+- **Map folder**: the province's whole map folder (map, place finder and address index) in MiB; the last row adds the
+  twelve up, as if each province were downloaded on its own. It is not the merged map, whose `national.sqlite` is
+  counted below.
 
 What the build showed:
 
@@ -331,7 +342,9 @@ What the build showed:
   and 5; Ameland 4,939 and 6; Schiermonnikoog 1,748 and 1. Ferry terminals were added to the help points from OSM's
   transport layer, which `tools/build_map.py` does not read.
 - **One map for the country.** The twelve provinces merge into one map set without fetching again: 10,798,639
-  addresses, 4,260 AEDs and 79 emergency departments; `national.sqlite` is 3.4 GB.
+  addresses, 4,260 AEDs and 79 emergency departments. Its `national.sqlite` is one file of 3.4 GB (3,403,014,144 bytes,
+  3.2 GiB): map and help points of all twelve, without the place finder (85 MB) or the address indexes (1.3 GiB), which
+  the merged set links to rather than copies. The merged set as a whole is 4.6 GiB.
 - **Address search.** 60 BAG addresses were drawn at random, five per province, and each was written three ways: as
   on a letter ("street 12A, 1234 AB place"), postcode and number ("1234 AB 12A"), and lower case without accents or
   commas. The trial's search put the right house first for all 180 queries. With the street and number only it was
@@ -358,18 +371,23 @@ provenance and the US comparison together. Everything below is at one revision o
 | Boundary fixture: one place on either side of the border at Baarle | [app/tests/fixtures/nl_nb_boundary.json](https://github.com/sodamos/lastbook/blob/7d241c04a8df08c582e6c801fe4fa9f69ae7426d/app/tests/fixtures/nl_nb_boundary.json), test [app/tests/test_boundary_fixture.py](https://github.com/sodamos/lastbook/blob/7d241c04a8df08c582e6c801fe4fa9f69ae7426d/app/tests/test_boundary_fixture.py) |
 | Address fixture: Flevoland, street first and postcode first | [app/tests/fixtures/nl_fl_queries.json](https://github.com/sodamos/lastbook/blob/7d241c04a8df08c582e6c801fe4fa9f69ae7426d/app/tests/fixtures/nl_fl_queries.json), test [app/tests/test_address_nl_fixture.py](https://github.com/sodamos/lastbook/blob/7d241c04a8df08c582e6c801fe4fa9f69ae7426d/app/tests/test_address_nl_fixture.py) |
 | US comparison: a US state map still opens and searches as before | [app/tests/test_us_map_unchanged.py](https://github.com/sodamos/lastbook/blob/7d241c04a8df08c582e6c801fe4fa9f69ae7426d/app/tests/test_us_map_unchanged.py) |
+| Receipts: `build.json` and `bag-cells.json` of each province, and the merge's `build.json`, as published on 6 December 2026 (commit [`30a78ef`](https://github.com/sodamos/lastbook/commit/30a78ef944155d64c13bbbb3bb0d99bf3cd3c9f6)) | [docs/receipts-nl/](https://github.com/sodamos/lastbook/tree/30a78ef944155d64c13bbbb3bb0d99bf3cd3c9f6/docs/receipts-nl), with a [README](https://github.com/sodamos/lastbook/blob/30a78ef944155d64c13bbbb3bb0d99bf3cd3c9f6/docs/receipts-nl/README.md) that says what each number counts |
 | Builder and its checks | [tools/build_region_nl.py](https://github.com/sodamos/lastbook/blob/7d241c04a8df08c582e6c801fe4fa9f69ae7426d/tools/build_region_nl.py) |
 
 - The boundary test reads a small synthetic outline, and the official outlines where they have been fetched. They are
   build input, not in the repository, so that case skips in a plain checkout. `python3 tools/build_region_nl.py receipts
   --province NB` fetches them (about 5 MB from PDOK, no map build needed) into `derived/regions/NL-shared/`, after which
   it runs.
-- The receipts themselves (`build.json` and `bag-cells.json` per province, and the kept answers) are build output on the
-  contributor's machine. On 28 November 2026 they recorded: 2,913 BAG cells, each with its request, rows, size and
-  SHA-256, adding up per province to the address index; the cells were fetched on 25 and 26 November, before served
-  times were kept, so they have none. The AED answers were fetched again on 28 November (4,258 AEDs). The official
-  boundaries were served at 2026-11-28T16:52:14Z. Geofabrik's `.poly` files were fetched on 28 November, so they are
-  strictly a later copy than the outlines the 24 November extracts were cut by.
+- The slim receipts (`build.json` and `bag-cells.json` per province) are now public at the commit above; the kept
+  answers and the map files they hash stay on the contributor's machine. On 28 November 2026 they recorded 2,913
+  distinct BAG cells (4,605 counted per province, as a cell on a border is read for each province it touches), each
+  with its request, rows, size and SHA-256, adding up per province to the address index; the cells were fetched on 25
+  and 26 November, before served times were kept, so they have none. The AED answers were fetched again on 28 November
+  (4,258 AEDs). The official boundaries were served at 2026-11-28T16:52:14Z. Geofabrik's `.poly` files were fetched on
+  28 November, so they are strictly a later copy than the outlines the 24 November extracts were cut by.
+- Since then Noord-Holland's AEDs were asked again on 2 December (4,260 in all). Utrecht's answer of 28 November came
+  from an Overpass instance serving OpenStreetMap data of 28 July 2026; the receipt keeps that date, and Utrecht's AEDs
+  need asking again.
 - The figures for the twelve provinces in this document are the contributor's own verification; a reviewer has run the
   boundary and US fixtures, not rebuilt the provinces.
 
@@ -378,10 +396,10 @@ provenance and the US comparison together. Everything below is at one revision o
 Each of these needs the maintainers' decision before any code changes.
 
 1. **Codes and index names.** Whether `NL-ZH` style codes are acceptable as a manifest `id`, in `map-set.json` and in
-   `Lastbook-Map-<id>.zip`, and how address indexes are named when `[A-Z]{2}` does not fit. A bare `FL`, `NH` or `UT`
-   must not be used: they are US states.
-2. **Provinces or the country.** Twelve maps, one map of the whole country (about 4.5 GB), or both. The trial built
-   both.
+   `Lastbook-Map-<id>.zip`, and how address indexes are named when `[A-Z]{2}` does not fit (#486 proposes allowing index
+   IDs such as `NL-FL`). A bare `FL`, `NH` or `UT` must not be used: they are US states.
+2. **Provinces or the country.** Twelve maps (4.5 GiB added up), one map of the whole country (4.6 GiB as a set), or
+   both. The trial built both.
 3. **The cut.** Sources cut by the BAG's own province field and Geofabrik's province extracts, as the trial did, rather
    than by box, since the boxes overlap this much.
 4. **Addresses.** The PDOK API, which needs patience in dense cells, or the BAG's bulk download; whether addresses
