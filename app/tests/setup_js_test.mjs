@@ -149,4 +149,26 @@ const check = (name, ok) => { if (!ok) { bad++; console.log('FAIL', name) } else
   check('and says a library zip does not', note.includes('A library zip') && !note.includes('will be used.'));
 }
 
+{   // issue #681: the larger figure is space needed during installation, and it includes the temporary archive.
+  // id 'small' is what setup.js selects on its own. Sizes are Medium (room to spare) and All (short of 477 GB).
+  const free = 477 * 1000 ** 3;
+  const hardware = { disks: [{ path: '/Volumes/Portable', name: 'Portable', free_bytes: free }], ai: { fits: false } };
+  const open = pack => page({ state: state({
+    manifest: { packs: [pack], models: [], maps: [] }, hardware, recommend: { folder: '/Volumes/Portable' },
+  }) });
+  const medium = open({ id: 'small', title: 'Medium', available: true, summary: 's', installed_bytes: 67.1e9, download_bytes: 66.4e9, files: [] });
+  await flush();
+  // The fake page does not parse innerHTML, so the summary lives on the #sum element setup.js fills.
+  const enough = medium.el('#sum').innerHTML;
+  check('space needed is labelled during installation', enough.includes('data-i18n="setup.spaceNeeded"') && enough.includes('>Space needed during installation<'));
+  check('and the note says it includes the temporary archive', enough.includes('data-i18n="setup.spaceIncludesArchive"') && enough.includes('>Includes the temporary archive.<'));
+  check('the old Space needed label is gone', !enough.includes('>Space needed<'));
+  check('enough room does not warn', !enough.includes('Not enough room'));
+  const all = open({ id: 'small', title: 'All', available: true, summary: 's', installed_bytes: 336e9, download_bytes: 388e9, files: [] });
+  await flush();
+  const short = all.el('#sum').innerHTML;
+  check('a shortfall still names space during installation', short.includes('>Space needed during installation<') && short.includes('>Includes the temporary archive.<'));
+  check('and still says there is not enough room', short.includes('Not enough room'));
+}
+
 process.exit(bad ? 1 : 0);

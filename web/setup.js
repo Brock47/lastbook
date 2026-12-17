@@ -374,7 +374,8 @@
     const pct = need && free ? Math.min(100, need / free * 100) : short ? 100 : 0;
     const c = cur();
     $('#sum').innerHTML = need ? `
-      <div class="s-nums"><span><small${i18n('setup.download')}>Download</small><b${dl ? '' : i18n('setup.none')}>${dl ? size(dl) : 'None'}</b></span><span><small${i18n('setup.spaceNeeded')}>Space needed</small><b>${size(short ? short.need_bytes : need)}</b></span><span><small${freeOn(d, 'setup.sumFreeOn')}>Free on ${esc(diskName(d))}</small><b${short || free != null ? '' : i18n('setup.checkedAtStart')}>${short ? size(short.free_bytes) : free != null ? size(free) : 'Checked at start'}</b></span></div>
+      <div class="s-nums"><span><small${i18n('setup.download')}>Download</small><b${dl ? '' : i18n('setup.none')}>${dl ? size(dl) : 'None'}</b></span><span><small class="s-install"${i18n('setup.spaceNeeded')}>Space needed during installation</small><b>${size(short ? short.need_bytes : need)}</b></span><span><small${freeOn(d, 'setup.sumFreeOn')}>Free on ${esc(diskName(d))}</small><b${short || free != null ? '' : i18n('setup.checkedAtStart')}>${short ? size(short.free_bytes) : free != null ? size(free) : 'Checked at start'}</b></span></div>
+      <p class="s-hint"${i18n('setup.spaceIncludesArchive')}>Includes the temporary archive.</p>
       ${free == null && !short ? '' : `<div class="s-meter${short ? ' bad' : ''}" role="img" aria-label="Uses ${Math.round(pct)} percent of the free space"><i style="width:${pct}%"></i></div>`}
       ${short ? `<p class="s-short">${ico('warn')}<span>Not enough room: this needs ${size(short.need_bytes)}, and ${esc(diskName(d))} has ${size(short.free_bytes)} free. Pick a smaller library or another folder.</span></p>` : ''}
       ${folderRow()}`
