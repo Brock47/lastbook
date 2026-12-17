@@ -171,4 +171,41 @@ const check = (name, ok) => { if (!ok) { bad++; console.log('FAIL', name) } else
   check('and still says there is not enough room', short.includes('Not enough room'));
 }
 
+{   // a library zip already on disk is not added to the space figure, so the archive note would be wrong. The label stays.
+  const foundZip = page({ state: state({
+    manifest: { packs: [{ id: 'small', title: 'Small', available: true, summary: 's', installed_bytes: 9e9, download_bytes: 8e9, files: [] }], models: [], maps: [] },
+    hardware: { disks: [{ path: '/Volumes/Portable', name: 'Portable', free_bytes: 477 * 1000 ** 3 }], ai: { fits: false } },
+    recommend: { folder: '/Volumes/Portable' },
+    found: [{ kind: 'pack', id: 'small', size_ok: true, path: '/Volumes/Portable/Lastbook-Small.zip', name: 'Lastbook-Small.zip' }],
+  }) });
+  await flush();
+  const html = foundZip.el('#sum').innerHTML;
+  check('a found zip keeps the installation label', html.includes('>Space needed during installation<'));
+  check('a found zip shows no download', html.includes('>None<'));
+  check('a found zip counts the library, not the archive', html.includes('11.0 GB') && !html.includes('19.0 GB'));
+  check('a found zip does not say the figure includes the temporary archive', !html.includes('setup.spaceIncludesArchive') && !html.includes('Includes the temporary archive.'));
+}
+
+{   // the model file is not unpacked from a zip. Adding only that keeps the label and omits the archive note.
+  const modelOnly = page({ state: state({
+    mode: 'manage',
+    current: { folder: '/Volumes/Portable/LastbookData', pack: 'small', model: null, map: 'base' },
+    manifest: {
+      packs: [{ id: 'small', title: 'Small', available: true, summary: 's', installed_bytes: 9e9, download_bytes: 8e9, files: [] }],
+      models: [{ id: 'gemma', title: 'Gemma', file: 'model.gguf', size: 17e9, available: true }],
+      maps: [],
+    },
+    hardware: { disks: [{ path: '/Volumes/Portable', name: 'Portable', free_bytes: 477 * 1000 ** 3 }], ai: { fits: true } },
+    recommend: { folder: '/Volumes/Portable', pack: 'small' },
+  }) });
+  await flush();
+  modelOnly.el('#addAi').onclick();
+  await flush();
+  const html = modelOnly.el('#sum').innerHTML;
+  check('model only keeps the installation label', html.includes('>Space needed during installation<'));
+  check('model only downloads the model file', html.includes('17.0 GB'));
+  check('model only counts that file once', html.includes('19.0 GB') && !html.includes('36.0 GB'));
+  check('model only does not say the figure includes the temporary archive', !html.includes('setup.spaceIncludesArchive') && !html.includes('Includes the temporary archive.'));
+}
+
 process.exit(bad ? 1 : 0);
