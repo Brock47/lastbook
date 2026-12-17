@@ -2,9 +2,10 @@
    Lastbook > Check for Updates… (the menu calls LBUpdate.fromMenu; no address starts it). It only says whether a newer version
    is on the website, and no system notification is shown. engine/update.py does the check.
 
-   When a newer version is known, About offers Update now only where the app can update itself (a Mac build with a trusted Sparkle
-   setup: can_update_now). Pressing it starts the native updater, which asks before installing and relaunches Lastbook; this page
-   sends no address or file. Everywhere else, and whenever that fails, the button is Open download page (the system browser).
+   When a newer version is known, About offers Update now only where the app can update itself (can_update_now): a Mac build with a
+   trusted Sparkle setup, or Windows once app/update_windows.py turns its button on. That Windows button is off in this version.
+   Pressing Update now starts the native updater, which asks before installing and relaunches Lastbook; this page sends no address
+   or file. Everywhere else, and whenever that fails, the button is Open download page (the system browser).
 
    Opt-in notices (watch): the sidebar's "Update available" row, shown only while "Notify me about app updates" is on (Setup,
    Settings) and a check found a newer version for this system. This page only nudges the engine (POST /api/update/auto) soon after

@@ -103,7 +103,7 @@ VERSIONINFO
   --add-data "$LLM;llm" --add-data "$OUT\\ship\\setup\\manifest-v1.json;setup" --add-data "$ROOTW\\engine\\setup\\roots.pem;engine\\setup" --collect-submodules engine.setup \
   --hidden-import server --hidden-import retrieval --hidden-import assistant --hidden-import llm_local --hidden-import engine.update --hidden-import engine.notes --hidden-import engine.model_server \
   --hidden-import engine.paths --hidden-import engine.library --hidden-import engine.saved_pages --hidden-import engine.quiet_onnx \
-  --hidden-import bridge --hidden-import shell_windows --hidden-import clr --hidden-import _cffi_backend \
+  --hidden-import bridge --hidden-import shell_windows --hidden-import update_windows --hidden-import clr --hidden-import _cffi_backend \
   --exclude-module shell_macos --exclude-module update_macos --exclude-module remote_storage --exclude-module tests \
   --exclude-module webview --exclude-module bottle --exclude-module proxy_tools --exclude-module lastbook_launcher \
   --exclude-module tkinter --exclude-module pytest --exclude-module unittest --exclude-module doctest --exclude-module pdb \

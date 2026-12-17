@@ -3,13 +3,16 @@ only for someone who turned on "Notify me about app updates", at most once a day
 The check only says whether a newer version is on the website. Then About offers one of:
   - Update now, only on a Mac build with a trusted Sparkle setup (app/update_macos.py, NATIVE here): pressing it starts Sparkle,
     which asks the person, verifies the signed archive, replaces Lastbook.app and relaunches. This module never downloads or runs it.
-  - Open download page everywhere else (Windows, Linux, Mac builds without that setup, or when Sparkle fails): the official
-    installer page in the system browser.
+  - Update now on Windows (app/update_windows.py) would download the feed's installer and open the existing Setup window.
+    Its button stays off until update_windows.ENABLED is set, so Windows still shows Open download page.
+  - Open download page everywhere else (Linux, Mac builds without that setup, Windows while that button is off, or when it fails):
+    the official installer page in the system browser.
 
   - One small GET of METADATA through engine/setup/download.py, the one way out (HTTPS, no proxy). Only https://downloads.lastbook.org
     on port 443 is accepted, also after a redirect: not the bucket's r2.dev address, not Hugging Face.
-  - METADATA (app-v1.json at the bucket root) is display information only: {"version": 1, "mac": {"version", "min_os"}, "windows": {...}}.
-    Other fields (url, size, sha256, notes) may be there for later; they are not read.
+  - METADATA (app-v1.json at the bucket root) is display information for this check: {"version": 1, "mac": {"version", "min_os"}, "windows": {...}}.
+    Other fields (url, size, sha256, notes) may be there; this check does not read them. app/update_windows.py reads the windows
+    url, size and sha256 from its own GET of this file, and only while its button is on.
 
 Routes, under /api/update/: GET state; POST check; GET notice; POST auto; POST open; POST now (Update now: NATIVE only). Notices and the browser handoff require the
 desktop app to call configure(). The setting itself is changed through
@@ -410,7 +413,7 @@ class Notices:
 
 UPDATER = None
 NOTICES = None
-NATIVE = None        # app/update_macos.Native on a Mac: ready(), status(), begin(). None elsewhere: no Update now.
+NATIVE = None        # app/update_macos.Native, or app/update_windows.Native. None until a desktop shell sets one. Windows stays not ready until ENABLED.
 
 
 def updater():

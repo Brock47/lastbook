@@ -761,7 +761,18 @@ class Shell:
         form.Load += guarded(lambda s, a: (self.fit_min(), self.follow_theme(), self.fit_band(), self.start_runtime()))
         from Microsoft.Win32 import SystemEvents
         SystemEvents.UserPreferenceChanged += guarded(lambda s, a: self.ui(self.follow_theme))   # light or dark changed in Settings
+        self._configure_update_now()
         Forms.Application.Run(form)
+
+    def _configure_update_now(self):
+        """About's Update now (app/update_windows.py). Registered before the window is shown. The button stays off until that module says so."""
+        import update_windows
+        from engine import update
+
+        def close():
+            self.ui(lambda: self.form.Close())
+
+        update_windows.configure(update, close)
 
     def fit_min(self):
         """MIN_SIZE is the page's own area, so the smallest window still has the sidebar and never the phone layout. Once the form has a handle

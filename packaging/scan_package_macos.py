@@ -23,7 +23,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'app'))
 import update_macos   # noqa: E402  Update now's own rules for Info.plist: the scan and the app refuse the same builds
 
 BAD_SEGMENTS = {'test', 'tests', 'testing', 'pytest', 'unittest', 'doctest', 'PyObjCTest', 'remote_storage', 'webview', 'bottle', 'proxy_tools',
-                'onnxruntime', 'tokenizers', 'shell_windows', 'clr', 'clr_loader', 'pythonnet', 'lastbook_launcher', 'tkinter', 'PyInstaller',
+                'onnxruntime', 'tokenizers', 'shell_windows', 'update_windows', 'clr', 'clr_loader', 'pythonnet', 'lastbook_launcher', 'tkinter', 'PyInstaller',
                 'mac_offscreen', 'mac_driver', 'mac_ui_check', 'mac_main_check', 'mac_package_smoke', 'mac_package_contents', 'mac_ax', 'test_bridge', 'fixture', 'real_data_check',
                 'http_regression', 'win_app', 'win_driver', 'cdp'}
 BAD_FILE = re.compile(r'(^|/)(test_[^/]*|[^/]*_test\.(py|pyc|so)|[^/]*\.onnx)$', re.I)

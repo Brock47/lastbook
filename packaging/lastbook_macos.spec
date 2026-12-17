@@ -51,7 +51,7 @@ for package in ('objc', 'CoreFoundation', 'Foundation', 'AppKit', 'WebKit'):   #
 
 EXCLUDES = [
     'remote_storage',                                    # stays in the library's own tools: no machine names or ssh code in the package
-    'shell_windows', 'clr', 'clr_loader', 'pythonnet',   # the Windows window
+    'shell_windows', 'update_windows', 'clr', 'clr_loader', 'pythonnet',   # the Windows window and its updater
     'webview', 'bottle', 'proxy_tools',                  # the old window
     'onnxruntime', 'tokenizers',                         # see requirements_macos.txt
     'numpy._core._multiarray_tests', 'numpy._core._umath_tests', 'numpy._core._operand_flag_tests', 'numpy._core._rational_tests', 'numpy._core._struct_ufunc_tests',
